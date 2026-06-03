@@ -203,11 +203,15 @@ class UnmultToolTests(unittest.TestCase):
         self.assertEqual(output.getpixel((2, 0))[3], 255)
         self.assertEqual(output.getpixel((3, 0))[3], 0)
 
-    def test_app_uses_central_light_palette_for_root_background(self):
+    def test_app_uses_dark_orange_workbench_palette(self):
         app = UnmultApp()
         try:
             app.root.update_idletasks()
+            self.assertEqual(UI_COLORS["app_bg"], "#101318")
+            self.assertEqual(UI_COLORS["accent"], "#ff8a3d")
             self.assertEqual(app.root.cget("background"), UI_COLORS["app_bg"])
+            self.assertEqual(app.preview_canvas.cget("background"), UI_COLORS["preview_bg"])
+            self.assertEqual(app.file_list.cget("background"), UI_COLORS["surface"])
             self.assertTrue(hasattr(app, "style"))
         finally:
             self.destroy_app(app)
