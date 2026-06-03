@@ -271,3 +271,11 @@ Status: active
 Decision: Use `panel_bg` for the main splitter/right workspace and keep the Tk Canvas itself on `preview_stage_bg`; draw the black preview surface as a rounded Canvas backdrop with a soft outline.
 
 Reason: Tk Canvas widgets are rectangular, so using black as the widget background made the preview look like a hard square block even inside a rounded stage. Drawing the black area inside the Canvas lets the outer corners blend with the stage and panel surfaces without replacing the existing zoom/pan preview architecture.
+
+### 2026-06-04: Use Impeccable product context for UI critique
+
+Status: active
+
+Decision: Add `PRODUCT.md` with a product-register brief for the Tkinter workbench and archive the Impeccable critique snapshot under `.impeccable/critique/`.
+
+Reason: The user asked for `$impeccable` review, and the skill requires product context before critique. Keeping the context and snapshot in the repo makes future `layout`, `distill`, `onboard`, or `polish` passes start from the same design intent instead of re-inferring it from chat history.

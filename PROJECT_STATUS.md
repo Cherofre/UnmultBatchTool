@@ -52,6 +52,7 @@ Current state:
 - Reworked the dark workbench layout for more breathing room: the top toolbar is now a lightweight command rail, the main content uses a draggable left/right split, the sidebar uses a draggable file-list/settings split, the settings section receives most extra vertical space when the window grows, and the preview canvas now sits inside a dark stage/well instead of appearing as a raw black block.
 - Blended the sidebar splitters and section corner backgrounds into the dark panel surface so the file-list/settings divider no longer reads as hard black bars or square cutouts around rounded panels.
 - Blended the main left/right gutter and preview card corners into the workbench surface: the right workspace now uses `panel_bg`, and the preview canvas draws a rounded black backdrop over the stage color so the preview block no longer reads as a hard rectangular cutout.
+- Added Impeccable product context in `PRODUCT.md` and ran an independent UI critique for the current Tkinter workbench. The critique scored the current UI at 24/40, with P1 issues in export layout density and pure-color parameter overload.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -105,10 +106,12 @@ Verification evidence:
 - Airier resizable workbench layout: red tests first failed because `main_pane`, `sidebar_split`, `file_list_pane`, `settings_pane`, and `preview_stage` did not exist and because the toolbar still had a rounded card shell; after implementation, `python -m unittest tests.test_unmult_tool` ran 75 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-resizable-air-layout-final.png`; a previous screenshot attempt was visibly covered by another desktop window, so the final capture used a temporary topmost Tk window.
 - Sidebar split/corner blending correction: red test first failed because `sidebar_split` was still `#101318` instead of `panel_bg`; after implementation, `python -m unittest tests.test_unmult_tool` ran 76 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-sidebar-split-blended.png`.
 - Main gutter/preview corner blending correction: red test first failed because `main_pane` was still `#101318`; after implementation, `python -m unittest tests.test_unmult_tool` ran 77 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-gutter-corners-blended.png`.
+- Impeccable critique checkpoint: `context.mjs` required `PRODUCT.md`, so product context was added; two independent assessments ran, deterministic scan `node C:/Users/mumengfei/.codex/skills/impeccable/scripts/detect.mjs --json unmult_tool.py` returned `[]` with exit code 0 but limited Tkinter coverage, screenshot fallback used `build/ui-dark-workbench-gutter-corners-blended.png`, and snapshot was written to `.impeccable/critique/2026-06-03T17-09-07Z__unmult-tool-py.md`.
 
 Dirty state:
 - Work is now on branch `codex/dark-workbench-ui`.
 - Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6`, rounded UI commit `bafb76a`, import-panel cleanup commit `d829e5d`, floating toast/sticky settings commit `0abac52`, settings action hierarchy commit `65113bc`, airier resizable layout commit `55fe563`, sidebar split blending commit `b59b997`, and main gutter/preview corner blending commit `66c1a7c`; it has not been pushed.
+- Current dirty state is documentation/review-only until the Impeccable context and critique snapshot are committed.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:

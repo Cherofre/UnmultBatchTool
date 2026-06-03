@@ -29,12 +29,17 @@
    - pure-color edge cleanup on green/blue background samples
    - numeric entries committing on Enter and on preview/blank-area clicks
    - pure-color mode keeps the file list visible, with the settings area scrolling if needed
-2. If more UI polish is requested, start from the latest screenshot `build/ui-dark-workbench-gutter-corners-blended.png` and the visual tests near `test_main_gutters_and_preview_corners_blend_with_workbench`, `test_sidebar_splitter_and_section_corners_blend_with_sidebar`, `test_main_layout_uses_resizable_panes_with_more_room_for_settings`, and `test_preview_canvas_sits_inside_stage_well`.
-3. If accepted, decide the release path:
+2. Impeccable critique snapshot is available at `.impeccable/critique/2026-06-03T17-09-07Z__unmult-tool-py.md`. If continuing UI polish, start with:
+   - P1: `$impeccable layout unmult_tool.py 导出设置区域`
+   - P1: `$impeccable distill unmult_tool.py 参数区`
+   - P2: `$impeccable onboard unmult_tool.py 预览空态`
+   - P2: `$impeccable quieter unmult_tool.py 分区标题系统`
+3. If more UI polish is requested outside the critique backlog, start from the latest screenshot `build/ui-dark-workbench-gutter-corners-blended.png` and the visual tests near `test_main_gutters_and_preview_corners_blend_with_workbench`, `test_sidebar_splitter_and_section_corners_blend_with_sidebar`, `test_main_layout_uses_resizable_panes_with_more_room_for_settings`, and `test_preview_canvas_sits_inside_stage_well`.
+4. If accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
    - publish a follow-up release/tag
-4. Keep DDS deferred unless the user explicitly resumes it.
+5. Keep DDS deferred unless the user explicitly resumes it.
 
 ## Handoff Notes
 
@@ -72,6 +77,7 @@ Do not redo:
 Verify next:
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
 - Current latest verification already passed 77 unit tests, direct `python -m py_compile unmult_tool.py`, diff check, and screenshot review for `build/ui-dark-workbench-gutter-corners-blended.png`.
+- For critique-only documentation changes, rerun `git diff --check` and confirm `.impeccable/critique` snapshot plus `PRODUCT.md` are present.
 - If packaging is requested, verify the built exe separately; do not assume source tests prove packaged asset inclusion.
 - For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the zoom control row beside `对比` on a real image.
 - For pure-color mode, manually check a green/blue background sample on a dark preview background to confirm edge color residual is reduced.
