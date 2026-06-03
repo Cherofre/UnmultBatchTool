@@ -512,6 +512,7 @@ class UnmultApp:
         self.slider_entries_by_label: dict[str, object] = {}
         self.slider_entry_committers: dict[object, Callable[[], str]] = {}
         self.slider_entry_shells_by_label: dict[str, object] = {}
+        self.section_headers: dict[str, object] = {}
         self.section_title_labels: dict[str, object] = {}
         self.section_accent_rules: dict[str, object] = {}
         self.rounded_backgrounds: list[object] = []
@@ -1239,6 +1240,7 @@ class UnmultApp:
         header = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=8)
         header.grid(row=0, column=0, sticky="ew", padx=inner_pad, pady=(1, 0))
         header.columnconfigure(1, weight=1)
+        self.section_headers[title] = header
 
         accent = tk.Frame(
             header,
@@ -1305,13 +1307,14 @@ class UnmultApp:
         *,
         variant: str = "secondary",
         width: int = 104,
+        height: int | None = None,
         press_command=None,
         release_command=None,
     ):
         tk = self.tk
         colors = UI_COLORS
         palette = self._button_palette(variant)
-        height = 40 if variant == "primary" else 38
+        height = height or (40 if variant == "primary" else 38)
         radius = UI_RADII["button"]
         parent_bg = self._visual_background(parent, colors["card_bg"])
         button = tk.Canvas(
@@ -1514,6 +1517,7 @@ class UnmultApp:
         viewport.rowconfigure(1, weight=1)
         viewport.columnconfigure(0, weight=1)
 
+        self._build_settings_header_actions(self.section_headers["2. 调整参数"])
         self._build_settings_sticky_bar(viewport)
 
         self.settings_canvas = tk.Canvas(
@@ -1656,6 +1660,27 @@ class UnmultApp:
         self._sync_processing_mode_controls()
         self._bind_settings_scroll_events()
 
+    def _build_settings_header_actions(self, header) -> None:
+        actions = self.tk.Frame(header, bg=UI_COLORS["card_bg"], bd=0, highlightthickness=0)
+        self.settings_header_actions = actions
+        actions.grid(row=0, column=2, sticky="e")
+        self.save_current_button = self._create_button(
+            actions,
+            "保存当前",
+            self.save_current_settings_to_selected_file,
+            width=76,
+            height=32,
+        )
+        self.save_current_button.grid(row=0, column=0, padx=(0, 6))
+        self.apply_selected_button = self._create_button(
+            actions,
+            "套用选中",
+            self.apply_current_settings_to_selected_files,
+            width=82,
+            height=32,
+        )
+        self.apply_selected_button.grid(row=0, column=1)
+
     def _build_settings_sticky_bar(self, parent) -> None:
         tk = self.tk
         colors = UI_COLORS
@@ -1691,21 +1716,6 @@ class UnmultApp:
         ).grid(row=0, column=0, padx=(0, 6))
         self._add_processing_mode_option(mode_bar, "黑底", PROCESSING_MODE_UNMULT, 1)
         self._add_processing_mode_option(mode_bar, "纯色", PROCESSING_MODE_SOLID, 2)
-
-        self.save_current_button = self._create_button(
-            bar,
-            "保存",
-            self.save_current_settings_to_selected_file,
-            width=58,
-        )
-        self.save_current_button.grid(row=1, column=0, sticky="ew", padx=(0, 5), pady=(8, 0))
-        self.apply_selected_button = self._create_button(
-            bar,
-            "套用",
-            self.apply_current_settings_to_selected_files,
-            width=58,
-        )
-        self.apply_selected_button.grid(row=1, column=1, sticky="ew", padx=(5, 0), pady=(8, 0))
 
     def _build_file_list_section(self, parent, row: int) -> None:
         tk = self.tk

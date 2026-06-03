@@ -517,23 +517,28 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
-    def test_settings_mode_and_save_actions_stick_to_top(self):
+    def test_settings_mode_sticks_to_top_and_save_actions_live_in_header(self):
         app = UnmultApp()
         try:
             app.root.update_idletasks()
 
+            settings_header = app.section_headers["2. 调整参数"]
+            settings_actions = app.settings_header_actions
             self.assertEqual(app.settings_sticky_bar.master, app.settings_viewport)
             self.assertEqual(app.mode_bar.master, app.settings_sticky_bar)
-            self.assertEqual(app.save_current_button.master, app.settings_sticky_bar)
-            self.assertEqual(app.apply_selected_button.master, app.settings_sticky_bar)
+            self.assertEqual(settings_actions.master, settings_header)
+            self.assertEqual(app.save_current_button.master, settings_actions)
+            self.assertEqual(app.apply_selected_button.master, settings_actions)
+            self.assertNotIn(app.save_current_button, app.settings_sticky_bar.winfo_children())
+            self.assertNotIn(app.apply_selected_button, app.settings_sticky_bar.winfo_children())
             self.assertLess(
                 int(app.settings_sticky_bar.grid_info()["row"]),
                 int(app.settings_canvas.grid_info()["row"]),
             )
             self.assertEqual(int(app.settings_canvas.grid_info()["row"]), 1)
             self.assertGreater(
-                app.settings_sticky_bar.winfo_width(),
-                app.apply_selected_button.winfo_x()
+                settings_header.winfo_rootx() + settings_header.winfo_width(),
+                app.apply_selected_button.winfo_rootx()
                 + app.apply_selected_button.winfo_width(),
             )
         finally:
