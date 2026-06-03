@@ -167,3 +167,19 @@ Status: active
 Decision: For `纯色去除`, decontaminate semi-transparent edge RGB by reverse-compositing against the selected key color after estimating alpha.
 
 Reason: The earlier pure-color mode made edge alpha partially transparent but left green/blue RGB in the edge pixels, causing visible colored fringes on dark backgrounds. Reverse compositing reduces this residual without adding complex matting controls.
+
+### 2026-06-03: Expose basic edge cleanup sliders
+
+Status: active
+
+Decision: Add `收边`, `低透明裁切`, and `色边净化` as explicit pure-color cleanup controls, with conservative defaults of `1`, `12`, and `100`.
+
+Reason: Residual green/blue edge pixels can remain after distance-based keying. A small alpha erosion, low-alpha cutoff, and adjustable fringe cleanup are understandable controls for artists and stay within the current basic color-keying scope.
+
+### 2026-06-03: Track the active numeric setting entry
+
+Status: active
+
+Decision: Numeric slider entry boxes remember the active edited entry and commit it on Enter, FocusOut, or preview/blank-area clicks instead of relying only on `root.focus_get()`.
+
+Reason: Tk focus state can be unreliable when clicking non-focusable surfaces, which made manual numeric input feel unfinished unless another entry box was clicked.

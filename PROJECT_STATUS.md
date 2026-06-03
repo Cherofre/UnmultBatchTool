@@ -35,6 +35,8 @@ Current state:
 - Replaced the preview display with a zoomable/pannable Canvas: mouse wheel zooms around the cursor, left-button drag pans the preview, double-click or the `适配` control refits, and the bottom operation row exposes zoom out, zoom in, fit, and current zoom/100% reset beside `对比`.
 - Corrected the preview zoom controls after user feedback: the zoom controls now use the app's light surface/border theme and sit in the same bottom operation row as `对比`, instead of appearing as a dark floating panel.
 - Improved pure-color edge cleanup: semi-transparent color-key edges now use background-color reverse compositing to reduce green/blue residual fringes.
+- Added pure-color edge cleanup controls: `收边`, `低透明裁切`, and `色边净化` are exposed as themed sliders and included in preview/export settings.
+- Fixed numeric value entry confirmation: slider-side number inputs now commit on Enter, FocusOut, and preview/blank-area clicks by tracking the active setting entry instead of depending only on Tk focus lookup.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -73,15 +75,17 @@ Verification evidence:
 - PyInstaller package: `python -m PyInstaller --noconfirm --clean --onefile --windowed --name UnmultBatchTool --hidden-import tkinterdnd2 --collect-all tkinterdnd2 unmult_tool.py` produced `dist\UnmultBatchTool.exe` size 17,977,341 bytes.
 - Executable smoke: windowed exe CLI processing via `Start-Process -Wait` exited 0 and wrote PNG output; GUI startup smoke kept the process running after launch and then closed it.
 - Release asset verification: `gh release view v1.0.0 --repo Cherofre/UnmultBatchTool` shows asset `UnmultBatchTool.exe`, size 17,977,341 bytes, SHA-256 digest `d83f6fe46eae08858b30cfc596e6553fc4072d5621f3dc85aaee736d38d88021`.
+- Solid-color edge cleanup controls checkpoint: `python -m unittest tests.test_unmult_tool` ran 50 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke confirmed title `透明批处理工具`, 8 custom sliders, Enter committing a numeric value, preview-canvas click committing a numeric value, solid-color defaults `收边=1`, `低透明裁切=12`, `色边净化=100`, and drag/drop token availability.
 
 Dirty state:
 - Work is now on branch `codex/transparent-tool-updates`.
-- Branch contains local staged feature commits after `origin/master`; it has not been pushed.
+- Branch contains local feature commits after `origin/master`; it has not been pushed.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:
 - DDS support is intentionally deferred and is not in the current supported input list.
 - The `v1.0.0` release executable has not been rebuilt for this branch, so it does not include the new name, context menus, pure-color mode, or logo.
-- Pure-color removal is basic color-keying: it can remove subject areas close to the key color and does not do advanced despill or semantic matting.
+- The `v1.0.0` release executable also does not include the latest pure-color edge cleanup sliders or numeric-entry confirmation fixes.
+- Pure-color removal is basic color-keying: it can remove subject areas close to the key color and does not do advanced despill or semantic matting. Strong `收边` can also eat thin details.
 - Preview processing can still be heavy for large images because image processing preview computation runs in the Tk main thread.
 - Full visual/manual review by the user is still needed because automated checks cannot judge final polish.
