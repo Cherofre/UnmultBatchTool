@@ -837,6 +837,55 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_solid_color_edge_cleanup_controls_are_collapsed_by_default(self):
+        app = UnmultApp()
+        try:
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app._sync_processing_mode_controls()
+            app.root.update_idletasks()
+
+            self.assertEqual(app.solid_advanced_frame.grid_info(), {})
+            self.assertEqual(
+                app.slider_entries_by_label["容差"].master.master,
+                app.solid_settings_frame,
+            )
+            self.assertEqual(
+                app.slider_entries_by_label["边缘柔化"].master.master,
+                app.solid_settings_frame,
+            )
+            self.assertEqual(
+                app.slider_entries_by_label["收边"].master.master,
+                app.solid_advanced_frame,
+            )
+            self.assertEqual(
+                app.slider_entries_by_label["低透明裁切"].master.master,
+                app.solid_advanced_frame,
+            )
+            self.assertEqual(
+                app.slider_entries_by_label["色边净化"].master.master,
+                app.solid_advanced_frame,
+            )
+        finally:
+            self.destroy_app(app)
+
+    def test_solid_color_advanced_edge_cleanup_toggle_reveals_controls(self):
+        app = UnmultApp()
+        try:
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app._sync_processing_mode_controls()
+
+            self.assertFalse(app.show_solid_advanced_edges.get())
+            app.toggle_solid_advanced_edges()
+            app.root.update_idletasks()
+
+            self.assertTrue(app.show_solid_advanced_edges.get())
+            self.assertNotEqual(app.solid_advanced_frame.grid_info(), {})
+            self.assertEqual(app.edge_contract.get(), 1)
+            self.assertEqual(app.alpha_cutoff.get(), 12)
+            self.assertEqual(app.fringe_cleanup.get(), 100)
+        finally:
+            self.destroy_app(app)
+
     def test_preview_compare_button_shows_original_until_release(self):
         app = UnmultApp()
         try:

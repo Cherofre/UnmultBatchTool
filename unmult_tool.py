@@ -533,6 +533,7 @@ class UnmultApp:
         self.edge_contract = tk.IntVar(value=1)
         self.alpha_cutoff = tk.IntVar(value=12)
         self.fringe_cleanup = tk.IntVar(value=100)
+        self.show_solid_advanced_edges = tk.BooleanVar(value=False)
         self.preview_zoom = tk.DoubleVar(value=1.0)
         self.preview_zoom_text = tk.StringVar(value="100%")
         self.preview_fit_mode = True
@@ -1686,30 +1687,50 @@ class UnmultApp:
             255,
             3,
         )
-        self._add_slider(
+        self.solid_advanced_toggle_button = self._create_button(
             self.solid_settings_frame,
+            "边缘修正",
+            self.toggle_solid_advanced_edges,
+            width=92,
+            height=32,
+        )
+        self.solid_advanced_toggle_button.grid(
+            row=4,
+            column=0,
+            columnspan=3,
+            sticky="w",
+            pady=(8, 4),
+        )
+
+        self.solid_advanced_frame = tk.Frame(self.solid_settings_frame, bg=colors["card_bg"])
+        self.solid_advanced_frame.columnconfigure(0, minsize=108, weight=0)
+        self.solid_advanced_frame.columnconfigure(1, weight=1)
+        self.solid_advanced_frame.columnconfigure(2, minsize=70, weight=0)
+        self._add_slider(
+            self.solid_advanced_frame,
             "收边",
             self.edge_contract,
             0,
             3,
-            4,
+            0,
         )
         self._add_slider(
-            self.solid_settings_frame,
+            self.solid_advanced_frame,
             "低透明裁切",
             self.alpha_cutoff,
             0,
             64,
-            5,
+            1,
         )
         self._add_slider(
-            self.solid_settings_frame,
+            self.solid_advanced_frame,
             "色边净化",
             self.fringe_cleanup,
             0,
             100,
-            6,
+            2,
         )
+        self._sync_solid_advanced_edges()
         self._sync_processing_mode_controls()
         self._bind_settings_scroll_events()
 
@@ -2151,6 +2172,23 @@ class UnmultApp:
         self._sync_processing_mode_controls()
         self.schedule_preview_update()
 
+    def toggle_solid_advanced_edges(self) -> None:
+        self.show_solid_advanced_edges.set(not self.show_solid_advanced_edges.get())
+        self._sync_solid_advanced_edges()
+
+    def _sync_solid_advanced_edges(self) -> None:
+        if self.show_solid_advanced_edges.get():
+            self.solid_advanced_frame.grid(
+                row=5,
+                column=0,
+                columnspan=3,
+                sticky="ew",
+                pady=(0, 4),
+            )
+        else:
+            self.solid_advanced_frame.grid_remove()
+        self._update_settings_scroll_region()
+
     def _update_settings_scroll_region(self, _event=None) -> None:
         if hasattr(self, "settings_canvas"):
             self.settings_canvas.configure(
@@ -2190,6 +2228,7 @@ class UnmultApp:
         if self.processing_mode.get() == PROCESSING_MODE_SOLID:
             self.black_settings_frame.grid_remove()
             self.solid_settings_frame.grid(row=1, column=0, sticky="ew")
+            self._sync_solid_advanced_edges()
             self.settings_canvas.yview_moveto(0)
             self._update_settings_scroll_region()
             return
