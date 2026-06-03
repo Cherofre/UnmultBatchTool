@@ -134,9 +134,28 @@ class UnmultToolTests(unittest.TestCase):
         output = unmult_tool.process_image(image, settings)
 
         r, g, b, alpha = output.getpixel((0, 0))
-        self.assertEqual((r, g, b), (0, 230, 0))
+        self.assertGreaterEqual(g, r)
+        self.assertGreaterEqual(g, b)
         self.assertGreater(alpha, 0)
         self.assertLess(alpha, 255)
+
+    def test_process_image_decontaminates_solid_color_edge_rgb(self):
+        image = Image.new("RGBA", (1, 1), (10, 220, 10, 255))
+        settings = UnmultSettings(
+            processing_mode="solid",
+            key_color="#00ff00",
+            color_tolerance=24,
+            color_softness=32,
+        )
+
+        output = unmult_tool.process_image(image, settings)
+
+        r, g, b, alpha = output.getpixel((0, 0))
+        self.assertGreater(alpha, 0)
+        self.assertLess(alpha, 255)
+        self.assertLess(g, 180)
+        self.assertGreaterEqual(r, 20)
+        self.assertGreaterEqual(b, 20)
 
     def test_app_uses_central_light_palette_for_root_background(self):
         app = UnmultApp()

@@ -290,6 +290,11 @@ def remove_solid_color_background(
             if alpha <= 0:
                 out_pixels[x, y] = (0, 0, 0, 0)
             else:
+                if alpha_float < 0.999:
+                    inverse_alpha = 1 / max(alpha_float, 0.001)
+                    r = int(round(_clamp((r - key_r * (1 - alpha_float)) * inverse_alpha, 0, 255)))
+                    g = int(round(_clamp((g - key_g * (1 - alpha_float)) * inverse_alpha, 0, 255)))
+                    b = int(round(_clamp((b - key_b * (1 - alpha_float)) * inverse_alpha, 0, 255)))
                 out_pixels[x, y] = (r, g, b, alpha)
 
     return output
