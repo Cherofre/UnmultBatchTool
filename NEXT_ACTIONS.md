@@ -29,13 +29,10 @@
    - pure-color edge cleanup on green/blue background samples
    - numeric entries committing on Enter and on preview/blank-area clicks
    - pure-color mode keeps the file list visible, with the settings area scrolling if needed
-2. Impeccable critique snapshot is available at `.impeccable/critique/2026-06-03T17-09-07Z__unmult-tool-py.md`. If continuing UI polish, start with:
-   - P1: `$impeccable layout unmult_tool.py 导出设置区域`
-   - P1: `$impeccable distill unmult_tool.py 参数区`
-   - P2: `$impeccable onboard unmult_tool.py 预览空态`
-   - P2: `$impeccable quieter unmult_tool.py 分区标题系统`
-3. If more UI polish is requested outside the critique backlog, start from the latest screenshot `build/ui-dark-workbench-gutter-corners-blended.png` and the visual tests near `test_main_gutters_and_preview_corners_blend_with_workbench`, `test_sidebar_splitter_and_section_corners_blend_with_sidebar`, `test_main_layout_uses_resizable_panes_with_more_room_for_settings`, and `test_preview_canvas_sits_inside_stage_well`.
-4. If accepted, decide the release path:
+   - Impeccable polish pass: plain section titles, reset moved to settings, checkerboard empty preview, folded pure-color `边缘修正`, and export action hierarchy with `保存并导出当前` as primary
+2. Let the user review the latest screenshot `build/ui-dark-workbench-impeccable-polish.png`.
+3. If more UI polish is requested, start from visual tests near `test_empty_preview_uses_inspection_material_instead_of_plain_black`, `test_solid_color_edge_cleanup_controls_are_collapsed_by_default`, `test_export_section_groups_path_options_and_actions_by_risk`, and `test_export_current_is_primary_and_export_all_is_secondary`.
+4. If the UI is accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
    - publish a follow-up release/tag
@@ -78,6 +75,7 @@ Verify next:
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
 - Current latest verification already passed 77 unit tests, direct `python -m py_compile unmult_tool.py`, diff check, and screenshot review for `build/ui-dark-workbench-gutter-corners-blended.png`.
 - For critique-only documentation changes, rerun `git diff --check` and confirm `.impeccable/critique` snapshot plus `PRODUCT.md` are present.
+- Latest UI implementation verification passed 83 unit tests, direct `python -m py_compile unmult_tool.py`, `git diff --check` except CRLF warnings, and screenshot review for `build/ui-dark-workbench-impeccable-polish.png`.
 - If packaging is requested, verify the built exe separately; do not assume source tests prove packaged asset inclusion.
 - For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the zoom control row beside `对比` on a real image.
 - For pure-color mode, manually check a green/blue background sample on a dark preview background to confirm edge color residual is reduced.

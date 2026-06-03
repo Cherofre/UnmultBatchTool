@@ -279,3 +279,11 @@ Status: active
 Decision: Add `PRODUCT.md` with a product-register brief for the Tkinter workbench and archive the Impeccable critique snapshot under `.impeccable/critique/`.
 
 Reason: The user asked for `$impeccable` review, and the skill requires product context before critique. Keeping the context and snapshot in the repo makes future `layout`, `distill`, `onboard`, or `polish` passes start from the same design intent instead of re-inferring it from chat history.
+
+### 2026-06-04: Apply Impeccable UI polish selections
+
+Status: active
+
+Decision: Address all critique priority areas in the source UI, but keep the parameter simplification scoped to folding only the pure-color advanced edge cleanup controls. Make `保存并导出当前` the primary export action and demote `导出全部` to secondary.
+
+Reason: The user chose to do all critique items, specifically chose `只折叠高级边缘修正`, and chose `保存并导出当前` as the emphasized action. This preserves the workbench's single-image fine-tuning flow while keeping batch export available.
