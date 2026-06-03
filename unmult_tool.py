@@ -1106,10 +1106,10 @@ class UnmultApp:
         ).grid(row=1, column=0, sticky="w")
         self._create_button(
             body,
-            "开始批量处理",
+            "导出全部",
             self.start_batch,
             variant="primary",
-            width=160,
+            width=132,
         ).grid(
             row=1,
             column=4,
@@ -1117,6 +1117,30 @@ class UnmultApp:
             padx=(16, 0),
             pady=(4, 0),
         )
+        actions = self.tk.Frame(body, bg=UI_COLORS["card_bg"])
+        actions.grid(row=2, column=0, columnspan=5, sticky="e", pady=(10, 0))
+        self.save_current_button = self._create_button(
+            actions,
+            "保存到当前图",
+            self.save_current_settings_to_selected_file,
+            width=116,
+        )
+        self.save_current_button.grid(row=0, column=0, padx=(0, 8))
+        self.apply_selected_button = self._create_button(
+            actions,
+            "套用到选中",
+            self.apply_current_settings_to_selected_files,
+            width=108,
+        )
+        self.apply_selected_button.grid(row=0, column=1, padx=(0, 8))
+        self.export_current_button = self._create_button(
+            actions,
+            "保存并导出当前",
+            self.process_selected_file,
+            variant="primary",
+            width=140,
+        )
+        self.export_current_button.grid(row=0, column=2)
 
     def _build_settings_section(self, parent, row: int) -> None:
         ttk = self.ttk
@@ -1315,6 +1339,7 @@ class UnmultApp:
             body,
             width=34,
             height=7,
+            selectmode="extended",
             bg=colors["surface"],
             fg=colors["text"],
             selectbackground=colors["selection"],
@@ -1712,7 +1737,7 @@ class UnmultApp:
     def _build_file_list_context_menu(self) -> None:
         self.file_list_context_menu = self.tk.Menu(self.root, tearoff=False)
         self.file_list_context_menu.add_command(
-            label="单独处理此图",
+            label="保存并导出此图",
             command=self.process_selected_file,
         )
         self.file_list_context_menu.add_command(
@@ -1728,7 +1753,7 @@ class UnmultApp:
     def _build_preview_context_menu(self) -> None:
         self.preview_context_menu = self.tk.Menu(self.root, tearoff=False)
         self.preview_context_menu.add_command(
-            label="单独处理当前图",
+            label="保存并导出当前图",
             command=self.process_selected_file,
         )
         self.preview_context_menu.add_command(
@@ -2389,6 +2414,21 @@ class UnmultApp:
         self.refresh_file_list()
         self.status.set(f"已保存当前参数：{path.name}")
 
+    def apply_current_settings_to_selected_files(self) -> None:
+        selected = self.file_list.curselection()
+        if not selected:
+            self.save_current_settings_to_selected_file()
+            return
+        self._commit_active_setting_entry()
+        settings = self._settings_copy(self.settings())
+        applied = 0
+        for index in selected:
+            if index < len(self.file_list_paths):
+                self.file_settings[self.file_list_paths[index]] = self._settings_copy(settings)
+                applied += 1
+        self.refresh_file_list()
+        self.status.set(f"已套用当前参数到 {applied} 张图片。")
+
     def load_settings_into_ui(self, settings: UnmultSettings) -> None:
         self.black_point.set(settings.black_point)
         self.white_point.set(settings.white_point)
@@ -2596,7 +2636,8 @@ class UnmultApp:
             return
 
         output_dir = Path(self.output_dir.get()).expanduser()
-        settings = self.settings()
+        self.save_current_settings_to_selected_file()
+        settings = self.settings_for_file(path)
         suffix = self.suffix.get() or "_unmult"
         overwrite = self.overwrite.get()
         protected_files = list(self.files)
@@ -2615,7 +2656,7 @@ class UnmultApp:
                     protected_files,
                 )
                 self.worker_queue.put(
-                    ("done", f"完成：已输出 {len(written)} 个 PNG 到 {output_dir}")
+                    ("current_done", f"完成：已输出 {len(written)} 个 PNG 到 {output_dir}")
                 )
             except Exception as exc:
                 self.worker_queue.put(("error", str(exc)))
@@ -2631,7 +2672,6 @@ class UnmultApp:
             return
 
         output_dir = Path(self.output_dir.get()).expanduser()
-        settings = self.settings()
         suffix = self.suffix.get() or "_unmult"
         overwrite = self.overwrite.get()
         files = list(self.files)
@@ -2645,6 +2685,7 @@ class UnmultApp:
                 reserved_paths: set[str] = set()
                 for index, image_path in enumerate(files, 1):
                     try:
+                        settings = self.settings_for_file(image_path)
                         output = process_images(
                             [image_path],
                             output_dir,
@@ -2681,6 +2722,12 @@ class UnmultApp:
                 if kind == "done":
                     self.is_processing = False
                     self.messagebox.showinfo("批处理完成", message)
+                elif kind == "current_done":
+                    self.is_processing = False
+                    self.messagebox.showinfo("当前图片导出完成", message)
+                    index = self.selected_file_index()
+                    if index is not None and index + 1 < len(self.files):
+                        self._select_file_index(index + 1)
                 elif kind == "error":
                     self.is_processing = False
                     self.messagebox.showerror("批处理失败", message)

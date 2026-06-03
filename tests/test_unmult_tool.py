@@ -596,6 +596,63 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_start_batch_uses_saved_settings_per_file(self):
+        class ImmediateThread:
+            def __init__(self, target, daemon):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+        app = UnmultApp()
+        try:
+            black = Path("black.png")
+            solid = Path("solid.png")
+            app.files = [black, solid]
+            app.file_settings[black] = UnmultSettings(processing_mode="unmult", black_point=12)
+            app.file_settings[solid] = UnmultSettings(
+                processing_mode=PROCESSING_MODE_SOLID,
+                key_color="#0000ff",
+            )
+
+            with patch("unmult_tool.threading.Thread", ImmediateThread), patch(
+                "unmult_tool.process_images",
+                side_effect=[[Path("black_out.png")], [Path("solid_out.png")]],
+            ) as process:
+                app.start_batch()
+
+            used_settings = [call.args[2] for call in process.call_args_list]
+            self.assertEqual(used_settings[0].processing_mode, "unmult")
+            self.assertEqual(used_settings[0].black_point, 12)
+            self.assertEqual(used_settings[1].processing_mode, PROCESSING_MODE_SOLID)
+            self.assertEqual(used_settings[1].key_color, "#0000ff")
+        finally:
+            self.destroy_app(app)
+
+    def test_apply_current_settings_to_selected_files_saves_each_selection(self):
+        app = UnmultApp()
+        try:
+            first = Path("first.png")
+            second = Path("second.png")
+            third = Path("third.png")
+            app.files = [first, second, third]
+            app.refresh_file_list()
+            app.file_list.selection_set(0)
+            app.file_list.selection_set(2)
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app.key_color.set("#0000ff")
+            app.color_tolerance.set(41)
+
+            app.apply_current_settings_to_selected_files()
+
+            self.assertEqual(app.file_list.cget("selectmode"), "extended")
+            self.assertEqual(app.file_settings[first].processing_mode, PROCESSING_MODE_SOLID)
+            self.assertEqual(app.file_settings[first].color_tolerance, 41)
+            self.assertNotIn(second, app.file_settings)
+            self.assertEqual(app.file_settings[third].key_color, "#0000ff")
+        finally:
+            self.destroy_app(app)
+
     def test_remove_selected_file_removes_only_current_selection(self):
         app = UnmultApp()
         try:
@@ -613,7 +670,7 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
-    def test_process_selected_file_processes_only_current_selection(self):
+    def test_process_selected_file_saves_and_exports_current_selection(self):
         class ImmediateThread:
             def __init__(self, target, daemon):
                 self.target = target
@@ -628,6 +685,8 @@ class UnmultToolTests(unittest.TestCase):
             app.files = [first, second]
             app.refresh_file_list()
             app.file_list.selection_set(1)
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app.key_color.set("#0000ff")
 
             with patch("unmult_tool.threading.Thread", ImmediateThread), patch(
                 "unmult_tool.process_images",
@@ -641,6 +700,8 @@ class UnmultToolTests(unittest.TestCase):
 
             process.assert_called_once()
             self.assertEqual(process.call_args.args[0], [second])
+            self.assertEqual(process.call_args.args[2].processing_mode, PROCESSING_MODE_SOLID)
+            self.assertEqual(app.file_settings[second].key_color, "#0000ff")
             self.assertFalse(app.is_processing)
         finally:
             self.destroy_app(app)
@@ -674,9 +735,9 @@ class UnmultToolTests(unittest.TestCase):
                 if app.preview_context_menu.type(index) != "separator"
             ]
 
-            self.assertIn("单独处理此图", file_labels)
+            self.assertIn("保存并导出此图", file_labels)
             self.assertIn("移除此图", file_labels)
-            self.assertIn("单独处理当前图", preview_labels)
+            self.assertIn("保存并导出当前图", preview_labels)
             self.assertIn("打开输出文件夹", preview_labels)
         finally:
             self.destroy_app(app)
