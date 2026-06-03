@@ -11,6 +11,7 @@
    - top `打开输出文件夹`
    - black vs pure-color mode switching
    - generated app logo
+   - preview canvas mouse-wheel zoom, left-button pan, and bottom-right zoom controls
 3. If accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
@@ -20,6 +21,7 @@
 ## Handoff Notes
 
 Start here: `unmult_tool.py`, especially `UnmultApp._build_settings_section`, `process_image`, `remove_solid_color_background`, and the context-menu methods.
+For preview zoom/pan, start at `UnmultApp._build_preview_area`, `_display_preview_image`, `zoom_preview`, `fit_preview_to_canvas`, and `_drag_preview_pan`.
 
 Do not redo:
 - Source reconstruction from `UnmultBatchTool.exe`.
@@ -35,10 +37,12 @@ Do not redo:
 - About-window update check and public GitHub release `v1.0.0`.
 - Fresh PyInstaller `UnmultBatchTool.exe` uploaded to `v1.0.0`; old tracked exe removed from git and remote branch.
 - New branch checkpoints through generated logo and tuned solid-color defaults.
+- Zoomable Canvas preview replacing the old preview `Label`.
 
 Verify next:
 - Run the final verification commands listed above.
 - If packaging is requested, verify the built exe separately; do not assume source tests prove packaged asset inclusion.
+- For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the bottom-right control cluster on a real image.
 
 Do not claim:
 - The release exe contains this branch's changes until a new exe is packaged and uploaded.

@@ -151,3 +151,11 @@ Status: active
 Decision: Use image generation to create a logo concept, remove its chroma-key background locally, save the final transparent PNG as `assets/app-logo.png`, and load it as the Tk window icon when present.
 
 Reason: The user requested a generated logo. Keeping the final logo as a project asset makes source runs show the new identity while avoiding binary exe churn until the next packaging phase.
+
+### 2026-06-03: Use Canvas for preview navigation
+
+Status: active
+
+Decision: Replace the preview `Label` display surface with a `tk.Canvas`, while keeping the existing processed-preview cache and image-processing pipeline. Add mouse-wheel zoom, left-button pan, double-click fit, and a bottom-right dark zoom control cluster.
+
+Reason: A Label can show the preview but cannot provide comfortable zoom/pan interaction. Canvas gives stable image coordinates and overlay controls without changing export behavior.

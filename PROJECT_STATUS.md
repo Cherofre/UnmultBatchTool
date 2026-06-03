@@ -32,6 +32,7 @@ Current state:
 - Moved list-clearing closer to the file list, added `移除选中`, file-list right-click actions, preview-canvas right-click actions, single selected image processing, and a top toolbar `打开输出文件夹` action.
 - Added basic `纯色去除` mode alongside black unmult: green/blue/white/black presets, `#RRGGBB` key color input, tolerance, and edge softness. Preview and export both route through a shared `process_image` dispatcher.
 - Generated a project logo with image generation, removed the chroma-key background locally, saved it as `assets/app-logo.png`, and wired it into the Tk window icon when available.
+- Replaced the preview display with a zoomable/pannable Canvas: mouse wheel zooms around the cursor, left-button drag pans the preview, double-click or the bottom-right `适配` control refits, and the bottom-right dark control cluster exposes zoom out, zoom in, fit, and current zoom/100% reset.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -41,6 +42,8 @@ Verification evidence:
 - Generated logo checkpoint: generated image copied from `C:\Users\mumengfei\.codex\generated_images\019e87b6-0df5-7531-9da8-075aed24105f\ig_0f2602d7c086e49a016a1fcb0747e881939403fb53e83ec0f2.png`, chroma key removed to `assets/app-logo.png`, corners alpha verified as `0`, alpha extrema verified as `(0, 255)`, `python -m unittest tests.test_unmult_tool` ran 40 tests and passed, and `python -m py_compile unmult_tool.py` passed.
 - Solid color default tuning checkpoint: `python -m unittest tests.test_unmult_tool` ran 41 tests and passed; `python -m py_compile unmult_tool.py` passed.
 - Final source verification for this branch: `python -m unittest tests.test_unmult_tool` ran 41 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke confirmed title, icon, open-output button, remove-selected button, pure-color panel switching, file/preview context menu labels, and 5 custom sliders.
+- Zoomable preview canvas checkpoint: baseline `python -m unittest tests.test_unmult_tool` ran 41 tests and passed; `python -m py_compile unmult_tool.py` passed; after implementation `python -m unittest tests.test_unmult_tool` ran 45 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings.
+- Final zoomable preview verification: `python -m unittest tests.test_unmult_tool` ran 45 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke confirmed Canvas preview, bottom-right zoom panel, wheel zoom, drag pan, fit restore, and zoom percentage text.
 - Stage 1 style foundation: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
 - Stage 2 layout restyle: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
 - Stage 3 detail polish: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
