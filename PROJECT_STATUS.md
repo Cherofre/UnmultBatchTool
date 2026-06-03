@@ -3,7 +3,7 @@
 Last Updated: 2026-06-03
 
 Project: UnmultBatchTool
-Phase: rounded dark workbench polish
+Phase: dark workbench import-panel cleanup
 
 Current state:
 - Working branch for this round: `codex/dark-workbench-ui`.
@@ -45,6 +45,7 @@ Current state:
 - Restyled the source UI as a dark graphite workbench with orange accents, dark preview surface, dark file list, orange sliders, and orange primary actions.
 - Polished the dark workbench UI for closer generated-reference fidelity: Chinese text now uses a clearer Windows UI font with brighter contrast, section/preview/about titles use warm heading color plus orange accent rules, ttk hover/scale styles stay dark, vertical scrollbars are slim and arrowless, and the preview zoom controls are flat dark square buttons aligned beside `对比`.
 - Rounded the dark workbench visual system: added shared radius tokens, Canvas-drawn rounded backgrounds for toolbar/sections/drop zone/preview/list surfaces, rounded entry/combobox shells, rounded toggle buttons for mode and preview background choices, and unified rounded Canvas buttons/zoom controls.
+- Removed the redundant left upload/drop-zone module because the whole app already accepts drag-and-drop. The sidebar now starts with `1. 文件列表`, `递归子文件夹` lives in the top toolbar, drag-and-drop targets cover the window/toolbar/sidebar/file list/settings/preview/export/status surfaces, the status bar has a rounded shell, section internals are inset so rounded corners remain visible, and Windows DWM dark title-bar styling is attempted at startup.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -92,10 +93,11 @@ Verification evidence:
 - Final dark workbench verification: `python -m unittest tests.test_unmult_tool` ran 55 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke at `1280x800` in solid mode confirmed root `#101318`, accent `#ff8a3d`, preview `#050607`, file list `#20262d`, extended selection, workbench buttons, and file list height `92`.
 - Dark visual fidelity polish: red tests first failed for missing title text tokens, missing section title/accent handles, default arrow scrollbars, light ttk button hover, and the old zoom panel background; after implementation, `python -m unittest tests.test_unmult_tool` ran 60 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-polished.png` and confirmed clearer Microsoft YaHei UI text, warm heading titles with orange accent rules, arrowless slim scrollbars, and flat dark square zoom buttons beside `对比`.
 - Rounded workbench checkpoint: red test first failed because `UI_RADII` did not exist; after implementation, `python -m unittest tests.test_unmult_tool` ran 63 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-rounded.png` and confirmed rounded toolbar/buttons, section shells, file-list shell, mode/background toggles, entry shells, export actions, and zoom controls at `1280x800`.
+- Import-panel cleanup checkpoint: red tests first failed because `import_section`, `drop_zone`, toolbar recursion, rounded status shell, and dark title-bar attempt were still missing or wrong; after implementation, `python -m unittest tests.test_unmult_tool` ran 66 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-import-removed-titlebar.png`; local smoke confirmed `dark_title_bar_attempted=True` and `dark_title_bar_enabled=True`.
 
 Dirty state:
 - Work is now on branch `codex/dark-workbench-ui`.
-- Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6` and rounded UI commit `bafb76a`; it has not been pushed.
+- Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6`, rounded UI commit `bafb76a`, and import-panel cleanup commit `d829e5d`; it has not been pushed.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:

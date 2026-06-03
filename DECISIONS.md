@@ -231,3 +231,11 @@ Status: active
 Decision: Add shared radius tokens and apply restrained rounding to major dark workbench surfaces and controls: 12px panels, 9px buttons, 8px input/list/control shells, and 10px drop zones. Keep the preview canvas and scrollbars visually clean instead of turning the whole app into pill-shaped controls.
 
 Reason: The user requested a rounded style after the dark workbench polish. Moderate radii match the reference-like tool feel while preserving the dense, professional texture-processing workflow.
+
+### 2026-06-03: Remove redundant upload panel and keep native window chrome
+
+Status: active
+
+Decision: Remove the separate upload/drop-zone module because drag-and-drop is supported across the app; move `递归子文件夹` to the top toolbar. For the native Windows title bar, request DWM dark title-bar/caption colors using the real `wm frame` handle instead of replacing the window with a borderless custom chrome.
+
+Reason: The user pointed out the upload drop zone duplicated whole-app drag-and-drop and that the white title bar broke the dark style. DWM preserves normal Windows move/minimize/maximize behavior while improving visual match when the OS supports it.
