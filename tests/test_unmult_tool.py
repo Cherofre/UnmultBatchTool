@@ -1,6 +1,7 @@
 import unittest
 from tempfile import TemporaryDirectory
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from PIL import Image
@@ -320,6 +321,70 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_preview_uses_canvas_with_bottom_right_zoom_controls(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.preview_canvas.winfo_class(), "Canvas")
+            panel_place = app.preview_zoom_panel.place_info()
+            self.assertEqual(panel_place["relx"], "1")
+            self.assertEqual(panel_place["rely"], "1")
+            self.assertEqual(panel_place["anchor"], "se")
+            self.assertTrue(hasattr(app, "zoom_out_button"))
+            self.assertTrue(hasattr(app, "zoom_in_button"))
+            self.assertTrue(hasattr(app, "zoom_fit_button"))
+            self.assertTrue(hasattr(app, "zoom_actual_button"))
+        finally:
+            self.destroy_app(app)
+
+    def test_preview_zoom_fit_and_actual_size(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+            app.preview_canvas.configure(width=240, height=160)
+            app._display_preview_image(Image.new("RGBA", (800, 400), (10, 20, 30, 255)))
+
+            fit_zoom = app.preview_zoom.get()
+            app.set_preview_actual_size()
+            actual_zoom = app.preview_zoom.get()
+            actual_zoom_text = app.preview_zoom_text.get()
+            app.fit_preview_to_canvas()
+
+            self.assertLess(fit_zoom, 1.0)
+            self.assertEqual(actual_zoom, 1.0)
+            self.assertEqual(actual_zoom_text, "100%")
+            self.assertAlmostEqual(app.preview_zoom.get(), fit_zoom, places=2)
+        finally:
+            self.destroy_app(app)
+
+    def test_mouse_wheel_zoom_changes_preview_zoom(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+            app._display_preview_image(Image.new("RGBA", (400, 240), (10, 20, 30, 255)))
+            before = app.preview_zoom.get()
+
+            app._on_preview_mousewheel(SimpleNamespace(delta=120, x=120, y=80))
+
+            self.assertGreater(app.preview_zoom.get(), before)
+        finally:
+            self.destroy_app(app)
+
+    def test_preview_drag_pans_displayed_image(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+            app._display_preview_image(Image.new("RGBA", (400, 240), (10, 20, 30, 255)))
+            start_pan = app.preview_pan
+
+            app._begin_preview_pan(SimpleNamespace(x=30, y=40))
+            app._drag_preview_pan(SimpleNamespace(x=50, y=65))
+
+            self.assertEqual(app.preview_pan, (start_pan[0] + 20, start_pan[1] + 25))
+        finally:
+            self.destroy_app(app)
+
     def test_preview_restore_reuses_cached_processed_image(self):
         app = UnmultApp()
         try:
@@ -556,7 +621,7 @@ class UnmultToolTests(unittest.TestCase):
         try:
             app.files = [Path("broken.png")]
             app.preview_source = Image.new("RGBA", (4, 4), (50, 0, 0, 255))
-            app.preview_label.configure(text="预览：old.png")
+            app._set_preview_message("预览：old.png")
             app.messagebox.showerror = Mock()
 
             with patch("unmult_tool.Image.open", side_effect=OSError("broken image")):
@@ -564,7 +629,7 @@ class UnmultToolTests(unittest.TestCase):
 
             self.assertIsNone(app.preview_source)
             self.assertIsNone(app.preview_photo)
-            self.assertEqual(app.preview_label.cget("text"), PREVIEW_EMPTY_TEXT)
+            self.assertEqual(app.preview_message_text, PREVIEW_EMPTY_TEXT)
             self.assertIn("预览失败", app.status.get())
             app.messagebox.showerror.assert_called_once()
         finally:
@@ -617,7 +682,7 @@ class UnmultToolTests(unittest.TestCase):
             app.file_list.selection_set(1)
             app.file_list.activate(1)
             app.preview_source = Image.new("RGBA", (4, 4), (50, 0, 0, 255))
-            app.preview_label.configure(text="预览：second.png")
+            app._set_preview_message("预览：second.png")
 
             app.files = [first]
             app.refresh_file_list()
@@ -625,7 +690,7 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(app.file_list.curselection(), ())
             self.assertIsNone(app.preview_source)
             self.assertIsNone(app.preview_photo)
-            self.assertEqual(app.preview_label.cget("text"), PREVIEW_EMPTY_TEXT)
+            self.assertEqual(app.preview_message_text, PREVIEW_EMPTY_TEXT)
             self.assertEqual(app.preview_position.get(), "0 / 1")
         finally:
             self.destroy_app(app)
@@ -633,9 +698,9 @@ class UnmultToolTests(unittest.TestCase):
     def test_clear_files_restores_preview_empty_state(self):
         app = UnmultApp()
         try:
-            app.preview_label.configure(text="预览：demo.png")
+            app._set_preview_message("预览：demo.png")
             app.clear_files()
-            self.assertEqual(app.preview_label.cget("text"), PREVIEW_EMPTY_TEXT)
+            self.assertEqual(app.preview_message_text, PREVIEW_EMPTY_TEXT)
         finally:
             self.destroy_app(app)
 

@@ -451,6 +451,10 @@ class UnmultApp:
         self.files: list[Path] = []
         self.preview_source: Image.Image | None = None
         self.preview_photo: ImageTk.PhotoImage | None = None
+        self.preview_display_image: Image.Image | None = None
+        self.preview_image_item: int | None = None
+        self.preview_text_item: int | None = None
+        self.preview_message_text = PREVIEW_EMPTY_TEXT
         self.processed_preview_key: tuple[int, UnmultSettings] | None = None
         self.processed_preview_image: Image.Image | None = None
         self.composite_preview_key: tuple[int, UnmultSettings, str] | None = None
@@ -472,6 +476,12 @@ class UnmultApp:
         self.key_color = tk.StringVar(value="#00ff00")
         self.color_tolerance = tk.IntVar(value=24)
         self.color_softness = tk.IntVar(value=32)
+        self.preview_zoom = tk.DoubleVar(value=1.0)
+        self.preview_zoom_text = tk.StringVar(value="100%")
+        self.preview_fit_mode = True
+        self.preview_pan = (0, 0)
+        self.preview_pan_start = (0, 0)
+        self.preview_pan_origin = (0, 0)
         self.preview_bg = tk.StringVar(value="checker")
         self.suffix = tk.StringVar(value="_unmult")
         self.output_dir = tk.StringVar(value=str(Path.cwd() / "unmult_output"))
@@ -1285,24 +1295,44 @@ class UnmultApp:
         self._add_preview_bg_option(controls, "黑色", "black", 2)
         self._add_preview_bg_option(controls, "白色", "white", 3)
 
-        self.preview_label = tk.Label(
-            main,
-            text=PREVIEW_EMPTY_TEXT,
-            anchor="center",
+        self.preview_surface = tk.Frame(main, bg=colors["preview_bg"], bd=0)
+        self.preview_surface.grid(row=1, column=0, sticky="nsew")
+        self.preview_surface.rowconfigure(0, weight=1)
+        self.preview_surface.columnconfigure(0, weight=1)
+
+        self.preview_canvas = tk.Canvas(
+            self.preview_surface,
             bg=colors["preview_bg"],
-            fg=colors["muted"],
-            font=fonts["base"],
+            highlightthickness=0,
             relief="flat",
             bd=0,
+            cursor="fleur",
         )
-        self.preview_label.grid(row=1, column=0, sticky="nsew")
-        self.preview_label.bind(
+        self.preview_label = self.preview_canvas
+        self.preview_canvas.grid(row=0, column=0, sticky="nsew")
+        self.preview_text_item = self.preview_canvas.create_text(
+            0,
+            0,
+            text=PREVIEW_EMPTY_TEXT,
+            anchor="center",
+            font=fonts["base"],
+            fill=colors["muted"],
+        )
+        self.preview_canvas.bind(
             "<Configure>",
-            lambda _event: self.schedule_preview_update(delay=180),
+            self._on_preview_canvas_configure,
         )
-        self.preview_label.bind("<Button-3>", self._show_preview_context_menu)
-        self.preview_label.bind("<Control-Button-1>", self._show_preview_context_menu)
+        self.preview_canvas.bind("<MouseWheel>", self._on_preview_mousewheel)
+        self.preview_canvas.bind("<Button-4>", self._on_preview_mousewheel)
+        self.preview_canvas.bind("<Button-5>", self._on_preview_mousewheel)
+        self.preview_canvas.bind("<ButtonPress-1>", self._begin_preview_pan)
+        self.preview_canvas.bind("<B1-Motion>", self._drag_preview_pan)
+        self.preview_canvas.bind("<ButtonRelease-1>", self._end_preview_pan)
+        self.preview_canvas.bind("<Double-Button-1>", lambda _event: self.fit_preview_to_canvas())
+        self.preview_canvas.bind("<Button-3>", self._show_preview_context_menu)
+        self.preview_canvas.bind("<Control-Button-1>", self._show_preview_context_menu)
         self._build_preview_context_menu()
+        self._build_preview_zoom_controls()
 
         nav = tk.Frame(main, bg=colors["preview_bg"])
         nav.grid(row=2, column=0, sticky="ew", pady=(10, 0))
@@ -1359,6 +1389,125 @@ class UnmultApp:
             font=UI_FONTS["small"],
         )
         button.grid(row=0, column=column, padx=(0, 6))
+
+    def _build_preview_zoom_controls(self) -> None:
+        panel_bg = "#111317"
+        self.preview_zoom_panel = self.tk.Frame(
+            self.preview_surface,
+            bg=panel_bg,
+            highlightthickness=1,
+            highlightbackground="#2b2f36",
+            bd=0,
+            padx=6,
+            pady=6,
+        )
+        self.preview_zoom_panel.place(relx=1, rely=1, anchor="se", x=-12, y=-12)
+        self.zoom_out_button = self._create_zoom_button(
+            self.preview_zoom_panel,
+            "-",
+            lambda: self.zoom_preview(1 / 1.2),
+            width=40,
+        )
+        self.zoom_out_button.grid(row=0, column=0, padx=(0, 6))
+        self.zoom_in_button = self._create_zoom_button(
+            self.preview_zoom_panel,
+            "+",
+            lambda: self.zoom_preview(1.2),
+            width=40,
+        )
+        self.zoom_in_button.grid(row=0, column=1, padx=(0, 8))
+        self.zoom_fit_button = self._create_zoom_button(
+            self.preview_zoom_panel,
+            "适配",
+            self.fit_preview_to_canvas,
+            width=54,
+        )
+        self.zoom_fit_button.grid(row=0, column=2, padx=(0, 8))
+        self.zoom_actual_button = self._create_zoom_button(
+            self.preview_zoom_panel,
+            self.preview_zoom_text,
+            self.set_preview_actual_size,
+            width=62,
+        )
+        self.zoom_actual_button.grid(row=0, column=3)
+
+    def _create_zoom_button(self, parent, text, command, *, width: int):
+        canvas = self.tk.Canvas(
+            parent,
+            width=width,
+            height=36,
+            bg=parent.cget("background"),
+            bd=0,
+            highlightthickness=0,
+            cursor="hand2",
+            takefocus=True,
+        )
+        state = {"bg": "#24272d", "border": "#3a3f47"}
+
+        def label() -> str:
+            return text.get() if hasattr(text, "get") else str(text)
+
+        def rounded_rect(fill: str, outline: str) -> None:
+            radius = 14
+            points = [
+                1 + radius,
+                1,
+                width - 1 - radius,
+                1,
+                width - 1,
+                1,
+                width - 1,
+                1 + radius,
+                width - 1,
+                35 - radius,
+                width - 1,
+                35,
+                width - 1 - radius,
+                35,
+                1 + radius,
+                35,
+                1,
+                35,
+                1,
+                35 - radius,
+                1,
+                1 + radius,
+                1,
+                1,
+            ]
+            canvas.create_polygon(points, smooth=True, splinesteps=12, fill=fill, outline=outline)
+
+        def redraw() -> None:
+            canvas.delete("all")
+            border = "#5b6572" if canvas.focus_get() == canvas else state["border"]
+            rounded_rect(state["bg"], border)
+            canvas.text_item = canvas.create_text(
+                width / 2,
+                18,
+                text=label(),
+                fill="#f8fafc",
+                font=UI_FONTS["button"],
+            )
+
+        def activate(_event=None) -> str:
+            command()
+            state["bg"] = "#24272d"
+            redraw()
+            return "break"
+
+        canvas.bind("<Configure>", lambda _event: redraw())
+        canvas.bind("<Enter>", lambda _event: (state.update(bg="#30343b"), redraw()))
+        canvas.bind("<Leave>", lambda _event: (state.update(bg="#24272d"), redraw()))
+        canvas.bind("<ButtonPress-1>", lambda _event: (state.update(bg="#1b1e23"), redraw(), "break")[-1])
+        canvas.bind("<ButtonRelease-1>", activate)
+        canvas.bind("<Return>", activate)
+        canvas.bind("<space>", activate)
+        canvas.bind("<FocusIn>", lambda _event: redraw())
+        canvas.bind("<FocusOut>", lambda _event: redraw())
+        if hasattr(text, "trace_add"):
+            text.trace_add("write", lambda *_args: redraw())
+        redraw()
+        return canvas
 
     def _add_processing_mode_option(
         self,
@@ -1459,6 +1608,177 @@ class UnmultApp:
         self.preview_context_menu.tk_popup(event.x_root, event.y_root)
         self.preview_context_menu.grab_release()
         return "break"
+
+    def _on_preview_canvas_configure(self, _event=None) -> None:
+        self._center_preview_message()
+        if self.preview_display_image is None:
+            return
+        if self.preview_fit_mode:
+            self.fit_preview_to_canvas()
+        else:
+            self._draw_preview_canvas()
+
+    def _set_preview_message(self, text: str) -> None:
+        self.preview_message_text = text
+        if self.preview_image_item is not None:
+            self.preview_canvas.delete(self.preview_image_item)
+            self.preview_image_item = None
+        self.preview_display_image = None
+        self.preview_photo = None
+        if self.preview_text_item is None:
+            self.preview_text_item = self.preview_canvas.create_text(
+                0,
+                0,
+                text=text,
+                anchor="center",
+                font=UI_FONTS["base"],
+                fill=UI_COLORS["muted"],
+            )
+        else:
+            self.preview_canvas.itemconfigure(
+                self.preview_text_item,
+                text=text,
+                state="normal",
+            )
+        self._center_preview_message()
+
+    def _center_preview_message(self) -> None:
+        if self.preview_text_item is None:
+            return
+        width = max(1, self.preview_canvas.winfo_width())
+        height = max(1, self.preview_canvas.winfo_height())
+        self.preview_canvas.coords(self.preview_text_item, width / 2, height / 2)
+
+    def _fit_zoom_for_preview(self) -> float:
+        if self.preview_display_image is None:
+            return 1.0
+        canvas_width = max(1, self.preview_canvas.winfo_width())
+        canvas_height = max(1, self.preview_canvas.winfo_height())
+        image_width, image_height = self.preview_display_image.size
+        available_width = max(1, canvas_width - 24)
+        available_height = max(1, canvas_height - 24)
+        return min(available_width / image_width, available_height / image_height, 1.0)
+
+    def fit_preview_to_canvas(self) -> None:
+        if self.preview_display_image is None:
+            return
+        self.preview_fit_mode = True
+        self.preview_pan = (0, 0)
+        self.preview_zoom.set(round(max(0.05, self._fit_zoom_for_preview()), 4))
+        self._draw_preview_canvas()
+
+    def set_preview_actual_size(self) -> None:
+        if self.preview_display_image is None:
+            return
+        self.preview_fit_mode = False
+        self.preview_pan = (0, 0)
+        self.preview_zoom.set(1.0)
+        self._draw_preview_canvas()
+
+    def zoom_preview(self, factor: float, center: tuple[int, int] | None = None) -> None:
+        if self.preview_display_image is None:
+            return
+        old_zoom = max(0.05, float(self.preview_zoom.get()))
+        new_zoom = round(_clamp(old_zoom * factor, 0.05, 8.0), 4)
+        if new_zoom == old_zoom:
+            return
+
+        canvas_width = max(1, self.preview_canvas.winfo_width())
+        canvas_height = max(1, self.preview_canvas.winfo_height())
+        center_x, center_y = center if center is not None else (canvas_width // 2, canvas_height // 2)
+        canvas_center_x = canvas_width / 2
+        canvas_center_y = canvas_height / 2
+        pan_x, pan_y = self.preview_pan
+        ratio = new_zoom / old_zoom
+        self.preview_pan = (
+            round(center_x - canvas_center_x - (center_x - canvas_center_x - pan_x) * ratio),
+            round(center_y - canvas_center_y - (center_y - canvas_center_y - pan_y) * ratio),
+        )
+        self.preview_fit_mode = False
+        self.preview_zoom.set(new_zoom)
+        self._draw_preview_canvas()
+
+    def _on_preview_mousewheel(self, event) -> str:
+        if getattr(event, "num", None) == 5:
+            factor = 1 / 1.15
+        elif getattr(event, "num", None) == 4:
+            factor = 1.15
+        else:
+            factor = 1.15 if getattr(event, "delta", 0) > 0 else 1 / 1.15
+        self.zoom_preview(factor, center=(event.x, event.y))
+        return "break"
+
+    def _begin_preview_pan(self, event) -> str:
+        self.preview_pan_start = (event.x, event.y)
+        self.preview_pan_origin = self.preview_pan
+        self.preview_canvas.configure(cursor="fleur")
+        return "break"
+
+    def _drag_preview_pan(self, event) -> str:
+        if self.preview_display_image is None:
+            return "break"
+        start_x, start_y = self.preview_pan_start
+        origin_x, origin_y = self.preview_pan_origin
+        self.preview_pan = (origin_x + event.x - start_x, origin_y + event.y - start_y)
+        self.preview_fit_mode = False
+        self._place_preview_image()
+        return "break"
+
+    def _end_preview_pan(self, _event=None) -> str:
+        self.preview_canvas.configure(cursor="fleur")
+        return "break"
+
+    def _update_preview_zoom_text(self) -> None:
+        percent = max(1, int(round(float(self.preview_zoom.get()) * 100)))
+        text = f"{percent}%"
+        if self.preview_zoom_text.get() != text:
+            self.preview_zoom_text.set(text)
+
+    def _place_preview_image(self) -> None:
+        if self.preview_image_item is None:
+            return
+        canvas_width = max(1, self.preview_canvas.winfo_width())
+        canvas_height = max(1, self.preview_canvas.winfo_height())
+        pan_x, pan_y = self.preview_pan
+        self.preview_canvas.coords(
+            self.preview_image_item,
+            canvas_width / 2 + pan_x,
+            canvas_height / 2 + pan_y,
+        )
+
+    def _draw_preview_canvas(self) -> None:
+        if self.preview_display_image is None:
+            self._center_preview_message()
+            return
+        self._update_preview_zoom_text()
+        if self.preview_text_item is not None:
+            self.preview_canvas.itemconfigure(self.preview_text_item, state="hidden")
+
+        zoom = max(0.05, float(self.preview_zoom.get()))
+        width = max(1, int(round(self.preview_display_image.width * zoom)))
+        height = max(1, int(round(self.preview_display_image.height * zoom)))
+        if (width, height) == self.preview_display_image.size:
+            preview = self.preview_display_image
+        else:
+            preview = self.preview_display_image.resize(
+                (width, height),
+                Image.Resampling.LANCZOS,
+            )
+        self.preview_photo = ImageTk.PhotoImage(preview)
+        if self.preview_image_item is None:
+            self.preview_image_item = self.preview_canvas.create_image(
+                0,
+                0,
+                image=self.preview_photo,
+                anchor="center",
+            )
+        else:
+            self.preview_canvas.itemconfigure(
+                self.preview_image_item,
+                image=self.preview_photo,
+                state="normal",
+            )
+        self._place_preview_image()
 
     def _build_status_bar(self, parent) -> None:
         self.status_bar = self.tk.Label(
@@ -1919,7 +2239,7 @@ class UnmultApp:
                 self.preview_source = make_preview_source(image)
             self._clear_preview_cache()
             self.preview_photo = None
-            self.preview_label.configure(image="", text=f"正在生成预览：{path.name}")
+            self._set_preview_message(f"正在生成预览：{path.name}")
             self.schedule_preview_update(delay=80)
             self._update_preview_position()
             self.status.set(f"预览：{path.name}")
@@ -1935,8 +2255,9 @@ class UnmultApp:
             self.preview_job = None
         self.preview_source = None
         self.preview_photo = None
+        self.preview_display_image = None
         self._clear_preview_cache()
-        self.preview_label.configure(image="", text=PREVIEW_EMPTY_TEXT)
+        self._set_preview_message(PREVIEW_EMPTY_TEXT)
 
     def _clear_preview_cache(self) -> None:
         self.processed_preview_key = None
@@ -1969,7 +2290,7 @@ class UnmultApp:
             self.composite_preview_key = key
         return self.composite_preview_image
 
-    def update_preview(self) -> None:
+    def update_preview(self, *, reset_view: bool = True) -> None:
         if self.preview_source is None:
             return
         if self.preview_job is not None:
@@ -1984,20 +2305,16 @@ class UnmultApp:
                 settings,
                 self.preview_bg.get(),
             )
-            self._display_preview_image(preview)
+            self._display_preview_image(preview, reset_view=reset_view)
         except Exception as exc:
             self.status.set(f"预览失败：{exc}")
 
-    def _display_preview_image(self, image: Image.Image) -> None:
-        label_width = max(320, self.preview_label.winfo_width())
-        label_height = max(260, self.preview_label.winfo_height())
-        preview = image.copy()
-        preview.thumbnail(
-            (label_width - 20, label_height - 20),
-            Image.Resampling.LANCZOS,
-        )
-        self.preview_photo = ImageTk.PhotoImage(preview)
-        self.preview_label.configure(image=self.preview_photo, text="")
+    def _display_preview_image(self, image: Image.Image, *, reset_view: bool = True) -> None:
+        self.preview_display_image = image.copy()
+        if reset_view or self.preview_image_item is None:
+            self.fit_preview_to_canvas()
+        else:
+            self._draw_preview_canvas()
 
     def show_original_preview(self) -> None:
         if self.preview_source is None:
@@ -2006,12 +2323,12 @@ class UnmultApp:
             self.root.after_cancel(self.preview_job)
             self.preview_job = None
         preview = composite_preview(self.preview_source, self.preview_bg.get())
-        self._display_preview_image(preview)
+        self._display_preview_image(preview, reset_view=False)
 
     def restore_processed_preview(self) -> None:
         if self.preview_source is None:
             return
-        self.update_preview()
+        self.update_preview(reset_view=False)
 
     def pick_output_dir(self) -> None:
         selected = self.filedialog.askdirectory(title="选择输出目录")
