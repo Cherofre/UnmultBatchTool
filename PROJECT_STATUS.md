@@ -3,9 +3,10 @@
 Last Updated: 2026-06-03
 
 Project: UnmultBatchTool
-Phase: 1.0.0 executable release published
+Phase: transparent batch tool feature branch implemented
 
 Current state:
+- Working branch for this round: `codex/transparent-tool-updates`.
 - Reconstructed editable Python source from the original PyInstaller executable.
 - Added source launcher, dependency file, README updates, and focused unittest coverage.
 - Added first interaction fixes: optional drag-and-drop via `tkinterdnd2`, debounced preview updates, preview downsampling, and a more usable export panel placement.
@@ -26,8 +27,20 @@ Current state:
 - Removed the old tracked `UnmultBatchTool.exe` from git and the remote branch, and ignored root-level exe artifacts to avoid re-committing binaries.
 - Packaged a fresh Windows `UnmultBatchTool.exe` with PyInstaller and uploaded it as the `v1.0.0` release asset.
 - Updated README and `.gitignore` to match the release state, document supported input formats, and ignore common export/build artifacts.
+- Added implementation plan `docs/superpowers/plans/2026-06-03-transparent-batch-tool-updates.md` and committed phased checkpoints for the new work.
+- Renamed the visible source UI to `透明批处理工具` while keeping repository/release binary names unchanged for now.
+- Moved list-clearing closer to the file list, added `移除选中`, file-list right-click actions, preview-canvas right-click actions, single selected image processing, and a top toolbar `打开输出文件夹` action.
+- Added basic `纯色去除` mode alongside black unmult: green/blue/white/black presets, `#RRGGBB` key color input, tolerance, and edge softness. Preview and export both route through a shared `process_image` dispatcher.
+- Generated a project logo with image generation, removed the chroma-key background locally, saved it as `assets/app-logo.png`, and wired it into the Tk window icon when available.
 
 Verification evidence:
+- Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
+- Context actions checkpoint: `python -m unittest tests.test_unmult_tool` ran 34 tests and passed; `python -m py_compile unmult_tool.py` passed.
+- Rename checkpoint: `python -m unittest tests.test_unmult_tool` ran 35 tests and passed; `python -m py_compile unmult_tool.py` passed.
+- Solid color mode checkpoint: `python -m unittest tests.test_unmult_tool` ran 39 tests and passed; `python -m py_compile unmult_tool.py` passed.
+- Generated logo checkpoint: generated image copied from `C:\Users\mumengfei\.codex\generated_images\019e87b6-0df5-7531-9da8-075aed24105f\ig_0f2602d7c086e49a016a1fcb0747e881939403fb53e83ec0f2.png`, chroma key removed to `assets/app-logo.png`, corners alpha verified as `0`, alpha extrema verified as `(0, 255)`, `python -m unittest tests.test_unmult_tool` ran 40 tests and passed, and `python -m py_compile unmult_tool.py` passed.
+- Solid color default tuning checkpoint: `python -m unittest tests.test_unmult_tool` ran 41 tests and passed; `python -m py_compile unmult_tool.py` passed.
+- Final source verification for this branch: `python -m unittest tests.test_unmult_tool` ran 41 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke confirmed title, icon, open-output button, remove-selected button, pure-color panel switching, file/preview context menu labels, and 5 custom sliders.
 - Stage 1 style foundation: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
 - Stage 2 layout restyle: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
 - Stage 3 detail polish: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
@@ -54,10 +67,13 @@ Verification evidence:
 - Release asset verification: `gh release view v1.0.0 --repo Cherofre/UnmultBatchTool` shows asset `UnmultBatchTool.exe`, size 17,977,341 bytes, SHA-256 digest `d83f6fe46eae08858b30cfc596e6553fc4072d5621f3dc85aaee736d38d88021`.
 
 Dirty state:
-- Work is now on branch `master`, tracking `origin/master`.
-- Release tag `v1.0.0` points at commit `9446c78`, after the old tracked exe was removed.
+- Work is now on branch `codex/transparent-tool-updates`.
+- Branch contains local staged feature commits after `origin/master`; it has not been pushed.
+- Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:
 - DDS support is intentionally deferred and is not in the current supported input list.
-- Preview processing can still be heavy for large images because unmult preview computation runs in the Tk main thread.
+- The `v1.0.0` release executable has not been rebuilt for this branch, so it does not include the new name, context menus, pure-color mode, or logo.
+- Pure-color removal is basic color-keying: it can remove subject areas close to the key color and does not do advanced despill or semantic matting.
+- Preview processing can still be heavy for large images because image processing preview computation runs in the Tk main thread.
 - Full visual/manual review by the user is still needed because automated checks cannot judge final polish.

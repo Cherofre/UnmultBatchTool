@@ -119,3 +119,35 @@ Status: active
 Decision: Remove the old tracked `UnmultBatchTool.exe` from git, ignore root-level exe artifacts, and publish the freshly built Windows executable only as a GitHub Release asset.
 
 Reason: The repository should stay source-first, while users still get a direct Windows download from the release page.
+
+### 2026-06-03: Rename visible app to 透明批处理工具
+
+Status: active
+
+Decision: Use `透明批处理工具` as the visible window/about/README name, without an extra subtitle. Keep the repository name, current release asset name, and existing `UnmultSettings`/`UnmultApp` code identifiers unchanged for this branch.
+
+Reason: The app now handles black matte removal and pure-color removal, so `去黑批处理` is too narrow. Renaming only visible text avoids disrupting the existing GitHub release chain until a later packaging/release decision.
+
+### 2026-06-03: Keep pure-color removal basic
+
+Status: active
+
+Decision: Add `纯色去除` as a separate processing mode with key color, tolerance, and edge softness. Do not add DDS, advanced despill, semantic matting, or complex chroma-key controls in this phase.
+
+Reason: The user asked to add a basic solid-color removal mode and noted the more complex parts are hard to handle. A focused color-distance alpha estimate is testable and fits the current Tkinter tool.
+
+### 2026-06-03: Put destructive list actions near the list
+
+Status: active
+
+Decision: Move `清空列表` out of the top toolbar into the file-list section and add `移除选中`. Add context menus on both the file list and preview canvas for single-image processing, removal, and folder actions.
+
+Reason: Clearing/removing files is scoped to the list, and right-click actions reduce navigation friction for repeated asset cleanup.
+
+### 2026-06-03: Use generated PNG logo as source asset
+
+Status: active
+
+Decision: Use image generation to create a logo concept, remove its chroma-key background locally, save the final transparent PNG as `assets/app-logo.png`, and load it as the Tk window icon when present.
+
+Reason: The user requested a generated logo. Keeping the final logo as a project asset makes source runs show the new identity while avoiding binary exe churn until the next packaging phase.
