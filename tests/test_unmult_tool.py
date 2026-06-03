@@ -321,16 +321,19 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
-    def test_preview_uses_canvas_with_bottom_right_zoom_controls(self):
+    def test_preview_uses_canvas_with_theme_zoom_controls_next_to_compare(self):
         app = UnmultApp()
         try:
             app.root.update_idletasks()
 
             self.assertEqual(app.preview_canvas.winfo_class(), "Canvas")
-            panel_place = app.preview_zoom_panel.place_info()
-            self.assertEqual(panel_place["relx"], "1")
-            self.assertEqual(panel_place["rely"], "1")
-            self.assertEqual(panel_place["anchor"], "se")
+            self.assertEqual(app.preview_zoom_panel.master, app.preview_nav)
+            self.assertEqual(app.preview_zoom_panel.cget("background"), UI_COLORS["surface"])
+            self.assertEqual(int(app.preview_zoom_panel.grid_info()["row"]), 0)
+            self.assertLess(
+                int(app.preview_zoom_panel.grid_info()["column"]),
+                int(app.compare_button.grid_info()["column"]),
+            )
             self.assertTrue(hasattr(app, "zoom_out_button"))
             self.assertTrue(hasattr(app, "zoom_in_button"))
             self.assertTrue(hasattr(app, "zoom_fit_button"))

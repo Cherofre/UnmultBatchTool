@@ -1332,11 +1332,11 @@ class UnmultApp:
         self.preview_canvas.bind("<Button-3>", self._show_preview_context_menu)
         self.preview_canvas.bind("<Control-Button-1>", self._show_preview_context_menu)
         self._build_preview_context_menu()
-        self._build_preview_zoom_controls()
 
         nav = tk.Frame(main, bg=colors["preview_bg"])
         nav.grid(row=2, column=0, sticky="ew", pady=(10, 0))
         nav.columnconfigure(2, weight=1)
+        self.preview_nav = nav
         self._create_button(nav, "上一张", self.select_previous_file, width=82).grid(
             row=0,
             column=0,
@@ -1355,6 +1355,7 @@ class UnmultApp:
             font=fonts["small"],
             anchor="center",
         ).grid(row=0, column=2)
+        self._build_preview_zoom_controls(nav)
         self.compare_button = self._create_button(
             nav,
             "对比",
@@ -1363,7 +1364,7 @@ class UnmultApp:
             press_command=self.show_original_preview,
             release_command=self.restore_processed_preview,
         )
-        self.compare_button.grid(row=0, column=3, sticky="e", padx=(12, 0))
+        self.compare_button.grid(row=0, column=4, sticky="e", padx=(8, 0))
 
     def _add_preview_bg_option(self, parent, text: str, value: str, column: int) -> None:
         colors = UI_COLORS
@@ -1390,18 +1391,18 @@ class UnmultApp:
         )
         button.grid(row=0, column=column, padx=(0, 6))
 
-    def _build_preview_zoom_controls(self) -> None:
-        panel_bg = "#111317"
+    def _build_preview_zoom_controls(self, parent) -> None:
+        colors = UI_COLORS
         self.preview_zoom_panel = self.tk.Frame(
-            self.preview_surface,
-            bg=panel_bg,
+            parent,
+            bg=colors["surface"],
             highlightthickness=1,
-            highlightbackground="#2b2f36",
+            highlightbackground=colors["border_soft"],
             bd=0,
-            padx=6,
-            pady=6,
+            padx=5,
+            pady=4,
         )
-        self.preview_zoom_panel.place(relx=1, rely=1, anchor="se", x=-12, y=-12)
+        self.preview_zoom_panel.grid(row=0, column=3, sticky="e")
         self.zoom_out_button = self._create_zoom_button(
             self.preview_zoom_panel,
             "-",
@@ -1432,6 +1433,7 @@ class UnmultApp:
         self.zoom_actual_button.grid(row=0, column=3)
 
     def _create_zoom_button(self, parent, text, command, *, width: int):
+        colors = UI_COLORS
         canvas = self.tk.Canvas(
             parent,
             width=width,
@@ -1442,7 +1444,7 @@ class UnmultApp:
             cursor="hand2",
             takefocus=True,
         )
-        state = {"bg": "#24272d", "border": "#3a3f47"}
+        state = {"bg": colors["surface"], "border": colors["border"]}
 
         def label() -> str:
             return text.get() if hasattr(text, "get") else str(text)
@@ -1479,26 +1481,26 @@ class UnmultApp:
 
         def redraw() -> None:
             canvas.delete("all")
-            border = "#5b6572" if canvas.focus_get() == canvas else state["border"]
+            border = colors["accent"] if canvas.focus_get() == canvas else state["border"]
             rounded_rect(state["bg"], border)
             canvas.text_item = canvas.create_text(
                 width / 2,
                 18,
                 text=label(),
-                fill="#f8fafc",
+                fill=colors["text"],
                 font=UI_FONTS["button"],
             )
 
         def activate(_event=None) -> str:
             command()
-            state["bg"] = "#24272d"
+            state["bg"] = colors["surface"]
             redraw()
             return "break"
 
         canvas.bind("<Configure>", lambda _event: redraw())
-        canvas.bind("<Enter>", lambda _event: (state.update(bg="#30343b"), redraw()))
-        canvas.bind("<Leave>", lambda _event: (state.update(bg="#24272d"), redraw()))
-        canvas.bind("<ButtonPress-1>", lambda _event: (state.update(bg="#1b1e23"), redraw(), "break")[-1])
+        canvas.bind("<Enter>", lambda _event: (state.update(bg=colors["surface_hover"]), redraw()))
+        canvas.bind("<Leave>", lambda _event: (state.update(bg=colors["surface"]), redraw()))
+        canvas.bind("<ButtonPress-1>", lambda _event: (state.update(bg=colors["border_soft"]), redraw(), "break")[-1])
         canvas.bind("<ButtonRelease-1>", activate)
         canvas.bind("<Return>", activate)
         canvas.bind("<space>", activate)
