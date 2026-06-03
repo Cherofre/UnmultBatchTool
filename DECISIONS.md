@@ -255,3 +255,19 @@ Status: active
 Decision: Replace the fixed left sidebar/content grid with Tk `PanedWindow` splitters: one horizontal split between sidebar and preview/export, and one vertical split between file list and adjustment settings. Keep the top toolbar as a lightweight command rail, and wrap the preview canvas in a dark stage/well.
 
 Reason: The prior layout left an awkward blank toolbar band, gave all extra sidebar height to the file list, and made the preview read as a raw black rectangle. Resizable panes let artists allocate space to the image list, parameters, or preview as needed while giving the canvas a clearer workbench surface.
+
+### 2026-06-04: Blend sidebar splitters with panel surface
+
+Status: active
+
+Decision: Use `panel_bg` for the sidebar `PanedWindow`, its file/settings pane hosts, and the rounded section parent surface. Keep the main left/right splitter visually separated from the preview workspace, but avoid `app_bg` inside the sidebar stack.
+
+Reason: The user pointed out that the sidebar file/settings divider and rounded card corners still looked like hard black bars or square cutouts. Matching the splitter and parent surface to the sidebar panel color preserves the draggable layout while making the rounded sections feel embedded.
+
+### 2026-06-04: Draw preview black surface as a rounded backdrop
+
+Status: active
+
+Decision: Use `panel_bg` for the main splitter/right workspace and keep the Tk Canvas itself on `preview_stage_bg`; draw the black preview surface as a rounded Canvas backdrop with a soft outline.
+
+Reason: Tk Canvas widgets are rectangular, so using black as the widget background made the preview look like a hard square block even inside a rounded stage. Drawing the black area inside the Canvas lets the outer corners blend with the stage and panel surfaces without replacing the existing zoom/pan preview architecture.

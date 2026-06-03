@@ -8,6 +8,8 @@
    - rounded toolbar/buttons, section shells, file-list shell, entry shells, mode/background toggles, and export controls
    - lightweight top command rail instead of a full-width rounded toolbar card
    - draggable left/right main split and draggable file-list/settings sidebar split
+   - sidebar splitters and rounded-section corners blend with the panel surface instead of exposing hard black bars
+   - main left/right gutter, preview card corners, and the preview black backdrop blend into the workbench surface
    - no separate upload/drop-zone module; drag-and-drop works across the app
    - `递归子文件夹` moved to the top toolbar
    - Windows dark title bar is requested via DWM on startup
@@ -27,7 +29,7 @@
    - pure-color edge cleanup on green/blue background samples
    - numeric entries committing on Enter and on preview/blank-area clicks
    - pure-color mode keeps the file list visible, with the settings area scrolling if needed
-2. If more UI polish is requested, start from the latest screenshot `build/ui-dark-workbench-resizable-air-layout-final.png` and the visual tests near `test_main_layout_uses_resizable_panes_with_more_room_for_settings`, `test_toolbar_is_lightweight_command_rail`, `test_preview_canvas_sits_inside_stage_well`, and `test_settings_mode_sticks_to_top_and_save_actions_live_in_header`.
+2. If more UI polish is requested, start from the latest screenshot `build/ui-dark-workbench-gutter-corners-blended.png` and the visual tests near `test_main_gutters_and_preview_corners_blend_with_workbench`, `test_sidebar_splitter_and_section_corners_blend_with_sidebar`, `test_main_layout_uses_resizable_panes_with_more_room_for_settings`, and `test_preview_canvas_sits_inside_stage_well`.
 3. If accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
@@ -63,11 +65,13 @@ Do not redo:
 - The separate upload/drop-zone section is already removed; recursion is in the top toolbar; status bar and section internals were adjusted for visible rounded corners; the native title bar uses DWM dark-title-bar attributes on Windows when available.
 - The bottom status bar is already replaced by a bounded floating toast; settings mode stays sticky, while save/apply actions have been moved to the settings title row as smaller secondary buttons.
 - The main layout is already resizable via Tk `PanedWindow`: left/right width and file-list/settings height can be dragged, and settings gets the extra vertical growth by default.
+- The sidebar splitter and pane backgrounds now use `panel_bg`, avoiding hard `app_bg` black bars around rounded file/settings cards.
+- The main left/right splitter and right workspace now use `panel_bg`, and the preview Canvas uses a rounded black backdrop over the stage background to soften the preview corners.
 - The preview surface already has a dark stage/well around the black canvas.
 
 Verify next:
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
-- Current latest verification already passed 75 unit tests, direct `python -m py_compile unmult_tool.py`, diff check, and screenshot review for `build/ui-dark-workbench-resizable-air-layout-final.png`.
+- Current latest verification already passed 77 unit tests, direct `python -m py_compile unmult_tool.py`, diff check, and screenshot review for `build/ui-dark-workbench-gutter-corners-blended.png`.
 - If packaging is requested, verify the built exe separately; do not assume source tests prove packaged asset inclusion.
 - For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the zoom control row beside `对比` on a real image.
 - For pure-color mode, manually check a green/blue background sample on a dark preview background to confirm edge color residual is reduced.

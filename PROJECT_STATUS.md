@@ -1,9 +1,9 @@
 ## Current Snapshot
 
-Last Updated: 2026-06-03
+Last Updated: 2026-06-04
 
 Project: UnmultBatchTool
-Phase: dark workbench import-panel cleanup
+Phase: dark workbench resizable layout polish
 
 Current state:
 - Working branch for this round: `codex/dark-workbench-ui`.
@@ -50,6 +50,8 @@ Current state:
 - Made the settings mode area sticky at the top of the settings panel: `模式` stays visible above the scrollable parameter controls while `保存并导出当前` remains in export settings.
 - Refined the settings action hierarchy after visual review: the sticky strip now only contains the `黑底` / `纯色` mode switch, while smaller `保存当前` / `套用选中` buttons live in the `2. 调整参数` title row.
 - Reworked the dark workbench layout for more breathing room: the top toolbar is now a lightweight command rail, the main content uses a draggable left/right split, the sidebar uses a draggable file-list/settings split, the settings section receives most extra vertical space when the window grows, and the preview canvas now sits inside a dark stage/well instead of appearing as a raw black block.
+- Blended the sidebar splitters and section corner backgrounds into the dark panel surface so the file-list/settings divider no longer reads as hard black bars or square cutouts around rounded panels.
+- Blended the main left/right gutter and preview card corners into the workbench surface: the right workspace now uses `panel_bg`, and the preview canvas draws a rounded black backdrop over the stage color so the preview block no longer reads as a hard rectangular cutout.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -101,10 +103,12 @@ Verification evidence:
 - Floating toast and sticky settings actions checkpoint: red tests first reproduced sticky-action clipping (`settings_sticky_bar` width `334`, `套用` right edge `352`) and long-path toast overflow (`toast_right=12139` beyond a `1120x680` window); after implementation, `python -m unittest tests.test_unmult_tool` ran 72 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Subagent review found no Critical blockers; the Important long-path toast issue was fixed before commit. Screenshot review captured `build/ui-dark-workbench-toast-sticky-mode-final.png` and confirmed the bounded toast plus two-row sticky settings work strip.
 - Settings action hierarchy correction: red test first failed because `UnmultApp` had no `section_headers`, then because `保存/套用` still lived inside the sticky strip; after implementation, `python -m unittest tests.test_unmult_tool` ran 72 tests and passed, alternate `py_compile.compile(..., cfile='build/unmult_tool.py_compile_check.pyc')` passed, and `git diff --check` passed except Windows CRLF warnings. Direct `python -m py_compile unmult_tool.py` hit a Windows `__pycache__` access error while an existing `unmult_tool.py --gui` process was running, so syntax was verified with an explicit build-cache cfile instead. Screenshot review captured `build/ui-dark-workbench-settings-header-actions.png`.
 - Airier resizable workbench layout: red tests first failed because `main_pane`, `sidebar_split`, `file_list_pane`, `settings_pane`, and `preview_stage` did not exist and because the toolbar still had a rounded card shell; after implementation, `python -m unittest tests.test_unmult_tool` ran 75 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-resizable-air-layout-final.png`; a previous screenshot attempt was visibly covered by another desktop window, so the final capture used a temporary topmost Tk window.
+- Sidebar split/corner blending correction: red test first failed because `sidebar_split` was still `#101318` instead of `panel_bg`; after implementation, `python -m unittest tests.test_unmult_tool` ran 76 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-sidebar-split-blended.png`.
+- Main gutter/preview corner blending correction: red test first failed because `main_pane` was still `#101318`; after implementation, `python -m unittest tests.test_unmult_tool` ran 77 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-gutter-corners-blended.png`.
 
 Dirty state:
 - Work is now on branch `codex/dark-workbench-ui`.
-- Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6`, rounded UI commit `bafb76a`, import-panel cleanup commit `d829e5d`, floating toast/sticky settings commit `0abac52`, settings action hierarchy commit `65113bc`, and airier resizable layout commit `55fe563`; it has not been pushed.
+- Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6`, rounded UI commit `bafb76a`, import-panel cleanup commit `d829e5d`, floating toast/sticky settings commit `0abac52`, settings action hierarchy commit `65113bc`, airier resizable layout commit `55fe563`, sidebar split blending commit `b59b997`, and main gutter/preview corner blending commit `66c1a7c`; it has not been pushed.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:
