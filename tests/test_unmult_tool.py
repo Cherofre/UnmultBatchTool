@@ -5,8 +5,10 @@ from unittest.mock import Mock, patch
 
 from PIL import Image
 
+import unmult_tool
 from unmult_tool import (
     APP_VERSION,
+    PROCESSING_MODE_SOLID,
     PREVIEW_EMPTY_TEXT,
     PREVIEW_MAX_EDGE,
     UI_COLORS,
@@ -103,6 +105,38 @@ class UnmultToolTests(unittest.TestCase):
 
         self.assertEqual(output.getpixel((0, 0)), (255, 255, 255, 128))
 
+    def test_process_image_removes_exact_solid_key_color(self):
+        image = Image.new("RGBA", (2, 1))
+        image.putpixel((0, 0), (0, 255, 0, 255))
+        image.putpixel((1, 0), (255, 0, 0, 255))
+        settings = UnmultSettings(
+            processing_mode="solid",
+            key_color="#00ff00",
+            color_tolerance=8,
+            color_softness=0,
+        )
+
+        output = unmult_tool.process_image(image, settings)
+
+        self.assertEqual(output.getpixel((0, 0)), (0, 0, 0, 0))
+        self.assertEqual(output.getpixel((1, 0)), (255, 0, 0, 255))
+
+    def test_process_image_softens_near_solid_key_edges(self):
+        image = Image.new("RGBA", (1, 1), (0, 230, 0, 255))
+        settings = UnmultSettings(
+            processing_mode="solid",
+            key_color="#00ff00",
+            color_tolerance=10,
+            color_softness=30,
+        )
+
+        output = unmult_tool.process_image(image, settings)
+
+        r, g, b, alpha = output.getpixel((0, 0))
+        self.assertEqual((r, g, b), (0, 230, 0))
+        self.assertGreater(alpha, 0)
+        self.assertLess(alpha, 255)
+
     def test_app_uses_central_light_palette_for_root_background(self):
         app = UnmultApp()
         try:
@@ -189,7 +223,7 @@ class UnmultToolTests(unittest.TestCase):
         try:
             app.root.update_idletasks()
 
-            self.assertEqual(len(app.slider_canvases), 3)
+            self.assertEqual(len(app.slider_canvases), 5)
             fills = {
                 app.slider_canvases[0].itemcget(item, "fill")
                 for item in app.slider_canvases[0].find_all()
@@ -210,6 +244,35 @@ class UnmultToolTests(unittest.TestCase):
             app.root.update()
 
             slider.focus_set.assert_called_once()
+        finally:
+            self.destroy_app(app)
+
+    def test_settings_returns_solid_color_options_from_ui(self):
+        app = UnmultApp()
+        try:
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app.key_color.set("#0000ff")
+            app.color_tolerance.set(18)
+            app.color_softness.set(44)
+
+            settings = app.settings()
+
+            self.assertEqual(settings.processing_mode, PROCESSING_MODE_SOLID)
+            self.assertEqual(settings.key_color, "#0000ff")
+            self.assertEqual(settings.color_tolerance, 18)
+            self.assertEqual(settings.color_softness, 44)
+        finally:
+            self.destroy_app(app)
+
+    def test_processing_mode_switches_visible_settings_group(self):
+        app = UnmultApp()
+        try:
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app._sync_processing_mode_controls()
+            app.root.update_idletasks()
+
+            self.assertEqual(app.black_settings_frame.grid_info(), {})
+            self.assertNotEqual(app.solid_settings_frame.grid_info(), {})
         finally:
             self.destroy_app(app)
 
@@ -242,12 +305,12 @@ class UnmultToolTests(unittest.TestCase):
             app.preview_source = Image.new("RGBA", (8, 8), (50, 0, 0, 255))
             processed = Image.new("RGBA", (8, 8), (255, 0, 0, 128))
 
-            with patch("unmult_tool.unmult_image", return_value=processed) as unmult:
+            with patch("unmult_tool.process_image", return_value=processed) as process:
                 app.update_preview()
                 app.show_original_preview()
                 app.restore_processed_preview()
 
-            self.assertEqual(unmult.call_count, 1)
+            self.assertEqual(process.call_count, 1)
         finally:
             self.destroy_app(app)
 

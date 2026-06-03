@@ -38,6 +38,8 @@ SUPPORTED_EXTENSIONS = {
     ".webp",
 }
 
+PROCESSING_MODE_UNMULT = "unmult"
+PROCESSING_MODE_SOLID = "solid"
 PREVIEW_MAX_EDGE = 512
 PREVIEW_EMPTY_TEXT = "拖入图片或从左侧列表选择素材"
 
@@ -180,6 +182,10 @@ class UnmultSettings:
     gamma: float = 1.0
     mode: str = "max"
     premultiplied_output: bool = False
+    processing_mode: str = PROCESSING_MODE_UNMULT
+    key_color: str = "#00ff00"
+    color_tolerance: int = 8
+    color_softness: int = 32
 
 
 def _clamp(value: float, low: float, high: float) -> float:
@@ -232,6 +238,62 @@ def unmult_image(image: Image.Image, settings: UnmultSettings) -> Image.Image:
             out_pixels[x, y] = (out_r, out_g, out_b, alpha)
 
     return output
+
+
+def parse_hex_color(value: str) -> tuple[int, int, int]:
+    color = value.strip()
+    if color.startswith("#"):
+        color = color[1:]
+    if len(color) == 3:
+        color = "".join(channel * 2 for channel in color)
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", color):
+        raise ValueError("颜色需要是 #RRGGBB 格式。")
+    return (
+        int(color[0:2], 16),
+        int(color[2:4], 16),
+        int(color[4:6], 16),
+    )
+
+
+def remove_solid_color_background(
+    image: Image.Image,
+    settings: UnmultSettings,
+) -> Image.Image:
+    source = _to_rgba_8bit(image)
+    pixels = source.load()
+    width, height = source.size
+    output = Image.new("RGBA", source.size)
+    out_pixels = output.load()
+
+    key_r, key_g, key_b = parse_hex_color(settings.key_color)
+    tolerance = _clamp(settings.color_tolerance, 0, 255)
+    softness = _clamp(settings.color_softness, 0, 255)
+
+    for y in range(height):
+        for x in range(width):
+            r, g, b, existing_alpha = pixels[x, y]
+            distance = max(abs(r - key_r), abs(g - key_g), abs(b - key_b))
+
+            if distance <= tolerance:
+                alpha_float = 0
+            elif softness <= 0:
+                alpha_float = 1
+            else:
+                alpha_float = _clamp((distance - tolerance) / softness, 0, 1)
+
+            alpha = int(round(alpha_float * existing_alpha))
+            if alpha <= 0:
+                out_pixels[x, y] = (0, 0, 0, 0)
+            else:
+                out_pixels[x, y] = (r, g, b, alpha)
+
+    return output
+
+
+def process_image(image: Image.Image, settings: UnmultSettings) -> Image.Image:
+    if settings.processing_mode == PROCESSING_MODE_SOLID:
+        return remove_solid_color_background(image, settings)
+    return unmult_image(image, settings)
 
 
 def collect_images(paths: Sequence[Path], recursive: bool = False) -> list[Path]:
@@ -309,7 +371,7 @@ def process_images(
 
     for image_path in image_paths:
         with Image.open(image_path) as image:
-            output = unmult_image(image, settings)
+            output = process_image(image, settings)
         destination = output_path_for(
             image_path,
             output_dir,
@@ -399,6 +461,10 @@ class UnmultApp:
         self.white_point = tk.IntVar(value=255)
         self.gamma = tk.DoubleVar(value=1.0)
         self.mode = tk.StringVar(value="max")
+        self.processing_mode = tk.StringVar(value=PROCESSING_MODE_UNMULT)
+        self.key_color = tk.StringVar(value="#00ff00")
+        self.color_tolerance = tk.IntVar(value=8)
+        self.color_softness = tk.IntVar(value=32)
         self.preview_bg = tk.StringVar(value="checker")
         self.suffix = tk.StringVar(value="_unmult")
         self.output_dir = tk.StringVar(value=str(Path.cwd() / "unmult_output"))
@@ -994,15 +1060,31 @@ class UnmultApp:
 
     def _build_settings_section(self, parent, row: int) -> None:
         ttk = self.ttk
+        tk = self.tk
+        colors = UI_COLORS
         self.settings_section, body = self._create_section(parent, "2. 调整参数", row)
-        body.columnconfigure(0, minsize=108, weight=0)
-        body.columnconfigure(1, weight=1)
-        body.columnconfigure(2, minsize=70, weight=0)
+        body.columnconfigure(0, weight=1)
 
-        self._add_slider(body, "黑场", self.black_point, 0, 240, 0)
-        self._add_slider(body, "白场", self.white_point, 16, 255, 1)
+        mode_row = tk.Frame(body, bg=colors["card_bg"])
+        mode_row.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        mode_row.columnconfigure(2, weight=1)
+        self._create_label(mode_row, "模式").grid(
+            row=0,
+            column=0,
+            sticky="w",
+            padx=(0, 8),
+        )
+        self._add_processing_mode_option(mode_row, "黑底去除", PROCESSING_MODE_UNMULT, 1)
+        self._add_processing_mode_option(mode_row, "纯色去除", PROCESSING_MODE_SOLID, 2)
+
+        self.black_settings_frame = tk.Frame(body, bg=colors["card_bg"])
+        self.black_settings_frame.columnconfigure(0, minsize=108, weight=0)
+        self.black_settings_frame.columnconfigure(1, weight=1)
+        self.black_settings_frame.columnconfigure(2, minsize=70, weight=0)
+        self._add_slider(self.black_settings_frame, "黑场", self.black_point, 0, 240, 0)
+        self._add_slider(self.black_settings_frame, "白场", self.white_point, 16, 255, 1)
         self._add_slider(
-            body,
+            self.black_settings_frame,
             "Alpha Gamma",
             self.gamma,
             0.25,
@@ -1010,14 +1092,14 @@ class UnmultApp:
             2,
         )
 
-        self._create_label(body, "亮度算法").grid(
+        self._create_label(self.black_settings_frame, "亮度算法").grid(
             row=3,
             column=0,
             sticky="ew",
             pady=4,
         )
         mode_box = ttk.Combobox(
-            body,
+            self.black_settings_frame,
             textvariable=self.mode,
             state="readonly",
             values=("max", "luma", "average"),
@@ -1025,6 +1107,56 @@ class UnmultApp:
         )
         mode_box.grid(row=3, column=1, sticky="ew", pady=4)
         mode_box.bind("<<ComboboxSelected>>", lambda _event: self.schedule_preview_update())
+
+        self.solid_settings_frame = tk.Frame(body, bg=colors["card_bg"])
+        self.solid_settings_frame.columnconfigure(0, minsize=108, weight=0)
+        self.solid_settings_frame.columnconfigure(1, weight=1)
+        self.solid_settings_frame.columnconfigure(2, minsize=70, weight=0)
+
+        self._create_label(self.solid_settings_frame, "背景色").grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            pady=4,
+        )
+        key_entry = ttk.Entry(
+            self.solid_settings_frame,
+            textvariable=self.key_color,
+            width=12,
+        )
+        key_entry.grid(row=0, column=1, sticky="ew", pady=4)
+        key_entry.bind("<Return>", lambda _event: self.schedule_preview_update())
+        key_entry.bind("<FocusOut>", lambda _event: self.schedule_preview_update())
+
+        preset_row = tk.Frame(self.solid_settings_frame, bg=colors["card_bg"])
+        preset_row.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(2, 4))
+        for column, (label, value) in enumerate(
+            (("绿", "#00ff00"), ("蓝", "#0000ff"), ("白", "#ffffff"), ("黑", "#000000"))
+        ):
+            self._create_button(
+                preset_row,
+                label,
+                lambda chosen=value: self._set_key_color(chosen),
+                width=44,
+            ).grid(row=0, column=column, padx=(0, 6))
+
+        self._add_slider(
+            self.solid_settings_frame,
+            "容差",
+            self.color_tolerance,
+            0,
+            255,
+            2,
+        )
+        self._add_slider(
+            self.solid_settings_frame,
+            "边缘柔化",
+            self.color_softness,
+            0,
+            255,
+            3,
+        )
+        self._sync_processing_mode_controls()
 
     def _build_file_list_section(self, parent, row: int) -> None:
         tk = self.tk
@@ -1207,6 +1339,53 @@ class UnmultApp:
             font=UI_FONTS["small"],
         )
         button.grid(row=0, column=column, padx=(0, 6))
+
+    def _add_processing_mode_option(
+        self,
+        parent,
+        text: str,
+        value: str,
+        column: int,
+    ) -> None:
+        colors = UI_COLORS
+        button = self.tk.Radiobutton(
+            parent,
+            text=text,
+            value=value,
+            variable=self.processing_mode,
+            command=self._set_processing_mode,
+            indicatoron=False,
+            bg=colors["surface"],
+            fg=colors["text"],
+            activebackground=colors["surface_hover"],
+            activeforeground=colors["text"],
+            selectcolor=colors["accent_soft"],
+            relief="flat",
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=colors["border_soft"],
+            highlightcolor=colors["accent"],
+            padx=10,
+            pady=5,
+            font=UI_FONTS["small"],
+        )
+        button.grid(row=0, column=column, sticky="w", padx=(0, 6))
+
+    def _set_processing_mode(self) -> None:
+        self._sync_processing_mode_controls()
+        self.schedule_preview_update()
+
+    def _sync_processing_mode_controls(self) -> None:
+        if self.processing_mode.get() == PROCESSING_MODE_SOLID:
+            self.black_settings_frame.grid_remove()
+            self.solid_settings_frame.grid(row=1, column=0, sticky="ew")
+            return
+        self.solid_settings_frame.grid_remove()
+        self.black_settings_frame.grid(row=1, column=0, sticky="ew")
+
+    def _set_key_color(self, color: str) -> None:
+        self.key_color.set(color)
+        self.schedule_preview_update()
 
     def _build_file_list_context_menu(self) -> None:
         self.file_list_context_menu = self.tk.Menu(self.root, tearoff=False)
@@ -1624,6 +1803,10 @@ class UnmultApp:
             gamma=self.gamma.get(),
             mode=self.mode.get(),
             premultiplied_output=self.premultiplied_output.get(),
+            processing_mode=self.processing_mode.get(),
+            key_color=self.key_color.get(),
+            color_tolerance=self.color_tolerance.get(),
+            color_softness=self.color_softness.get(),
         )
 
     def add_files(self) -> None:
@@ -1746,7 +1929,7 @@ class UnmultApp:
             raise ValueError("No preview source loaded.")
         key = (id(self.preview_source), settings)
         if key != self.processed_preview_key or self.processed_preview_image is None:
-            self.processed_preview_image = unmult_image(self.preview_source, settings)
+            self.processed_preview_image = process_image(self.preview_source, settings)
             self.processed_preview_key = key
             self.composite_preview_key = None
             self.composite_preview_image = None
