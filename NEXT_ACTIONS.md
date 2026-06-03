@@ -5,6 +5,7 @@
    - clearer Microsoft YaHei UI text, brighter muted text, warm title color, and orange section accent rules
    - arrowless slim dark scrollbars in the file list and settings panel
    - flat dark square zoom controls aligned beside `对比`
+   - rounded toolbar/buttons, section shells, file-list shell, entry shells, mode/background toggles, and export controls
    - file-list `移除选中` / `清空列表`
    - file-list and preview right-click menus
    - top `打开输出文件夹`
@@ -16,7 +17,7 @@
    - pure-color edge cleanup on green/blue background samples
    - numeric entries committing on Enter and on preview/blank-area clicks
    - pure-color mode keeps the file list visible, with the settings area scrolling if needed
-2. If more UI polish is requested, start from the latest screenshot `build/ui-dark-workbench-polished.png` and the visual tests near `test_dark_workbench_text_tokens_keep_readable_contrast`.
+2. If more UI polish is requested, start from the latest screenshot `build/ui-dark-workbench-rounded.png` and the visual tests near `test_dark_workbench_uses_consistent_rounded_surface_tokens`.
 3. If accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
@@ -48,10 +49,11 @@ Do not redo:
 - Solid-color mode no longer pushes the file list out of view; settings scroll internally.
 - Dark workbench branch `codex/dark-workbench-ui` includes per-file saved settings, workbench export actions, mixed-mode batch routing, and dark orange theme.
 - Dark visual fidelity polish is already committed: clearer Chinese font/contrast, warm title color with orange section rules, dark ttk hover/scale fixes, arrowless slim scrollbars, and flat square zoom controls beside `对比`.
+- Rounded UI polish is already committed: shared `UI_RADII`, Canvas rounded backgrounds for major surfaces, rounded entry shells, rounded mode/background toggles, and rounded Canvas buttons/zoom controls.
 
 Verify next:
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
-- Current latest verification already passed 60 unit tests, py_compile, diff check, and screenshot review for `build/ui-dark-workbench-polished.png`.
+- Current latest verification already passed 63 unit tests, py_compile, diff check, and screenshot review for `build/ui-dark-workbench-rounded.png`.
 - If packaging is requested, verify the built exe separately; do not assume source tests prove packaged asset inclusion.
 - For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the zoom control row beside `对比` on a real image.
 - For pure-color mode, manually check a green/blue background sample on a dark preview background to confirm edge color residual is reduced.

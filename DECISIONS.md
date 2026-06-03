@@ -223,3 +223,11 @@ Status: active
 Decision: Use `Microsoft YaHei UI` for clearer Chinese text, keep primary/muted/title colors at stronger dark-mode contrast, render section titles as warm heading text with a short orange accent rule, remove arrow elements from vertical scrollbars, and make the preview zoom controls flat dark square buttons aligned beside `对比`.
 
 Reason: The user said the dark UI still did not match the generated reference closely enough: text looked unclear, title color was wrong, and the wheel/zoom/scroll control colors and form felt off.
+
+### 2026-06-03: Use restrained rounded dark controls
+
+Status: active
+
+Decision: Add shared radius tokens and apply restrained rounding to major dark workbench surfaces and controls: 12px panels, 9px buttons, 8px input/list/control shells, and 10px drop zones. Keep the preview canvas and scrollbars visually clean instead of turning the whole app into pill-shaped controls.
+
+Reason: The user requested a rounded style after the dark workbench polish. Moderate radii match the reference-like tool feel while preserving the dense, professional texture-processing workflow.
