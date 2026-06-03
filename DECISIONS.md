@@ -247,3 +247,11 @@ Status: active
 Decision: Remove the bottom status bar from the layout. Keep existing `status` updates as a floating toast that can be closed, auto-dismisses, and caps long messages to the window. Keep the settings mode switch sticky at the top of the settings panel, but place smaller `保存当前` / `套用选中` actions in the settings title row. Export-specific actions stay in the export section.
 
 Reason: The bottom notification strip consumed layout space without helping the workbench flow. The mode switch affects which controls are visible and should remain sticky, while save/apply are secondary parameter actions and read better as compact title-row controls.
+
+### 2026-06-03: Use resizable pane layout and preview stage
+
+Status: active
+
+Decision: Replace the fixed left sidebar/content grid with Tk `PanedWindow` splitters: one horizontal split between sidebar and preview/export, and one vertical split between file list and adjustment settings. Keep the top toolbar as a lightweight command rail, and wrap the preview canvas in a dark stage/well.
+
+Reason: The prior layout left an awkward blank toolbar band, gave all extra sidebar height to the file list, and made the preview read as a raw black rectangle. Resizable panes let artists allocate space to the image list, parameters, or preview as needed while giving the canvas a clearer workbench surface.
