@@ -272,6 +272,19 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_solid_color_defaults_are_green_screen_friendly(self):
+        app = UnmultApp()
+        try:
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+
+            settings = app.settings()
+
+            self.assertEqual(settings.key_color, "#00ff00")
+            self.assertEqual(settings.color_tolerance, 24)
+            self.assertEqual(settings.color_softness, 32)
+        finally:
+            self.destroy_app(app)
+
     def test_processing_mode_switches_visible_settings_group(self):
         app = UnmultApp()
         try:

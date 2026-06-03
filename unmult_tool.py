@@ -189,7 +189,7 @@ class UnmultSettings:
     premultiplied_output: bool = False
     processing_mode: str = PROCESSING_MODE_UNMULT
     key_color: str = "#00ff00"
-    color_tolerance: int = 8
+    color_tolerance: int = 24
     color_softness: int = 32
 
 
@@ -470,7 +470,7 @@ class UnmultApp:
         self.mode = tk.StringVar(value="max")
         self.processing_mode = tk.StringVar(value=PROCESSING_MODE_UNMULT)
         self.key_color = tk.StringVar(value="#00ff00")
-        self.color_tolerance = tk.IntVar(value=8)
+        self.color_tolerance = tk.IntVar(value=24)
         self.color_softness = tk.IntVar(value=32)
         self.preview_bg = tk.StringVar(value="checker")
         self.suffix = tk.StringVar(value="_unmult")
