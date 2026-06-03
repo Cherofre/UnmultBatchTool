@@ -156,6 +156,14 @@ Reason: The user requested a generated logo. Keeping the final logo as a project
 
 Status: active
 
-Decision: Replace the preview `Label` display surface with a `tk.Canvas`, while keeping the existing processed-preview cache and image-processing pipeline. Add mouse-wheel zoom, left-button pan, double-click fit, and a bottom-right dark zoom control cluster.
+Decision: Replace the preview `Label` display surface with a `tk.Canvas`, while keeping the existing processed-preview cache and image-processing pipeline. Add mouse-wheel zoom, left-button pan, double-click fit, and a light themed zoom control group aligned beside `对比`.
 
-Reason: A Label can show the preview but cannot provide comfortable zoom/pan interaction. Canvas gives stable image coordinates and overlay controls without changing export behavior.
+Reason: A Label can show the preview but cannot provide comfortable zoom/pan interaction. Canvas gives stable image coordinates without changing export behavior, and keeping zoom controls in the existing operation row preserves the app's light tool-panel theme.
+
+### 2026-06-03: Reverse-composite pure-color edges
+
+Status: active
+
+Decision: For `纯色去除`, decontaminate semi-transparent edge RGB by reverse-compositing against the selected key color after estimating alpha.
+
+Reason: The earlier pure-color mode made edge alpha partially transparent but left green/blue RGB in the edge pixels, causing visible colored fringes on dark backgrounds. Reverse compositing reduces this residual without adding complex matting controls.

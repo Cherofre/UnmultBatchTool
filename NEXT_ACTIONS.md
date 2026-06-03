@@ -11,7 +11,8 @@
    - top `打开输出文件夹`
    - black vs pure-color mode switching
    - generated app logo
-   - preview canvas mouse-wheel zoom, left-button pan, and bottom-right zoom controls
+   - preview canvas mouse-wheel zoom, left-button pan, and light zoom controls aligned beside `对比`
+   - pure-color edge cleanup on green/blue background samples
 3. If accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
@@ -42,7 +43,8 @@ Do not redo:
 Verify next:
 - Run the final verification commands listed above.
 - If packaging is requested, verify the built exe separately; do not assume source tests prove packaged asset inclusion.
-- For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the bottom-right control cluster on a real image.
+- For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the zoom control row beside `对比` on a real image.
+- For pure-color mode, manually check a green/blue background sample on a dark preview background to confirm edge color residual is reduced.
 
 Do not claim:
 - The release exe contains this branch's changes until a new exe is packaged and uploaded.

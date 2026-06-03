@@ -32,7 +32,9 @@ Current state:
 - Moved list-clearing closer to the file list, added `移除选中`, file-list right-click actions, preview-canvas right-click actions, single selected image processing, and a top toolbar `打开输出文件夹` action.
 - Added basic `纯色去除` mode alongside black unmult: green/blue/white/black presets, `#RRGGBB` key color input, tolerance, and edge softness. Preview and export both route through a shared `process_image` dispatcher.
 - Generated a project logo with image generation, removed the chroma-key background locally, saved it as `assets/app-logo.png`, and wired it into the Tk window icon when available.
-- Replaced the preview display with a zoomable/pannable Canvas: mouse wheel zooms around the cursor, left-button drag pans the preview, double-click or the bottom-right `适配` control refits, and the bottom-right dark control cluster exposes zoom out, zoom in, fit, and current zoom/100% reset.
+- Replaced the preview display with a zoomable/pannable Canvas: mouse wheel zooms around the cursor, left-button drag pans the preview, double-click or the `适配` control refits, and the bottom operation row exposes zoom out, zoom in, fit, and current zoom/100% reset beside `对比`.
+- Corrected the preview zoom controls after user feedback: the zoom controls now use the app's light surface/border theme and sit in the same bottom operation row as `对比`, instead of appearing as a dark floating panel.
+- Improved pure-color edge cleanup: semi-transparent color-key edges now use background-color reverse compositing to reduce green/blue residual fringes.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -44,6 +46,9 @@ Verification evidence:
 - Final source verification for this branch: `python -m unittest tests.test_unmult_tool` ran 41 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke confirmed title, icon, open-output button, remove-selected button, pure-color panel switching, file/preview context menu labels, and 5 custom sliders.
 - Zoomable preview canvas checkpoint: baseline `python -m unittest tests.test_unmult_tool` ran 41 tests and passed; `python -m py_compile unmult_tool.py` passed; after implementation `python -m unittest tests.test_unmult_tool` ran 45 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings.
 - Final zoomable preview verification: `python -m unittest tests.test_unmult_tool` ran 45 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke confirmed Canvas preview, bottom-right zoom panel, wheel zoom, drag pan, fit restore, and zoom percentage text.
+- User-feedback correction: `python -m unittest tests.test_unmult_tool` ran 45 tests and passed; `python -m py_compile unmult_tool.py` passed after moving zoom controls into the preview bottom operation row beside `对比`.
+- Solid-color edge contamination fix: red test showed a near-green edge kept `G=220`; after reverse-compositing edge RGB, focused tests passed and `python -m unittest tests.test_unmult_tool` ran 46 tests and passed; `python -m py_compile unmult_tool.py` passed.
+- Final user-feedback verification: `python -m unittest tests.test_unmult_tool` ran 46 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI/algorithm smoke confirmed themed zoom panel aligned before `对比`, wheel zoom, drag pan, fit restore, and edge decontamination from `(10, 220, 10, 255)` to `(29, 153, 29, 88)`.
 - Stage 1 style foundation: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
 - Stage 2 layout restyle: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
 - Stage 3 detail polish: `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, and GUI smoke passed.
