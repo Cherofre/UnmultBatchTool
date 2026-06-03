@@ -239,3 +239,11 @@ Status: active
 Decision: Remove the separate upload/drop-zone module because drag-and-drop is supported across the app; move `递归子文件夹` to the top toolbar. For the native Windows title bar, request DWM dark title-bar/caption colors using the real `wm frame` handle instead of replacing the window with a borderless custom chrome.
 
 Reason: The user pointed out the upload drop zone duplicated whole-app drag-and-drop and that the white title bar broke the dark style. DWM preserves normal Windows move/minimize/maximize behavior while improving visual match when the OS supports it.
+
+### 2026-06-03: Use floating toast and sticky settings work strip
+
+Status: active
+
+Decision: Remove the bottom status bar from the layout. Keep existing `status` updates as a floating toast that can be closed, auto-dismisses, and caps long messages to the window. Pin `模式`, `保存`, and `套用` at the top of the settings panel while keeping export-specific actions in the export section.
+
+Reason: The bottom notification strip consumed layout space without helping the workbench flow. Mode and save/apply are repeated per-image work actions, so they should stay visible while the parameter controls scroll.

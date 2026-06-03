@@ -9,18 +9,20 @@
    - no separate upload/drop-zone module; drag-and-drop works across the app
    - `递归子文件夹` moved to the top toolbar
    - Windows dark title bar is requested via DWM on startup
+   - bottom status bar replaced by a closable, auto-dismissing floating toast
    - file-list `移除选中` / `清空列表`
    - file-list and preview right-click menus
    - top `打开输出文件夹`
    - black vs pure-color mode switching
+   - `模式` / `保存` / `套用` pinned to the top of the settings panel
    - dark orange workbench theme and generated app logo
    - file-list `[未保存]`/`[已保存]` and `[黑底]`/`[纯色]` labels
-   - `保存到当前图`, `套用到选中`, `保存并导出当前`, `导出全部`
+   - `保存`, `套用`, `保存并导出当前`, `导出全部`
    - preview canvas mouse-wheel zoom, left-button pan, and themed zoom controls aligned beside `对比`
    - pure-color edge cleanup on green/blue background samples
    - numeric entries committing on Enter and on preview/blank-area clicks
    - pure-color mode keeps the file list visible, with the settings area scrolling if needed
-2. If more UI polish is requested, start from the latest screenshot `build/ui-dark-workbench-import-removed-titlebar.png` and the visual tests near `test_import_drop_zone_is_removed_because_whole_app_accepts_drop`.
+2. If more UI polish is requested, start from the latest screenshot `build/ui-dark-workbench-toast-sticky-mode-final.png` and the visual tests near `test_bottom_status_bar_is_replaced_by_dismissible_toast`, `test_toast_constrains_long_status_messages_to_window`, and `test_settings_mode_and_save_actions_stick_to_top`.
 3. If accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
@@ -29,7 +31,7 @@
 
 ## Handoff Notes
 
-Start here: `unmult_tool.py`, especially `UnmultApp._build_settings_section`, `process_image`, `remove_solid_color_background`, and the context-menu methods.
+Start here: `unmult_tool.py`, especially `UnmultApp._build_settings_section`, `_build_settings_sticky_bar`, `_build_toast`, `show_toast`, `process_image`, `remove_solid_color_background`, and the context-menu methods.
 For preview zoom/pan, start at `UnmultApp._build_preview_area`, `_display_preview_image`, `zoom_preview`, `fit_preview_to_canvas`, and `_drag_preview_pan`.
 
 Do not redo:
@@ -54,10 +56,11 @@ Do not redo:
 - Dark visual fidelity polish is already committed: clearer Chinese font/contrast, warm title color with orange section rules, dark ttk hover/scale fixes, arrowless slim scrollbars, and flat square zoom controls beside `对比`.
 - Rounded UI polish is already committed: shared `UI_RADII`, Canvas rounded backgrounds for major surfaces, rounded entry shells, rounded mode/background toggles, and rounded Canvas buttons/zoom controls.
 - The separate upload/drop-zone section is already removed; recursion is in the top toolbar; status bar and section internals were adjusted for visible rounded corners; the native title bar uses DWM dark-title-bar attributes on Windows when available.
+- The bottom status bar is already replaced by a bounded floating toast; mode/save/apply actions are already fixed to the top of the settings panel.
 
 Verify next:
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
-- Current latest verification already passed 66 unit tests, py_compile, diff check, and screenshot review for `build/ui-dark-workbench-import-removed-titlebar.png`.
+- Current latest verification already passed 72 unit tests, py_compile, diff check, subagent review with no Critical blockers, and screenshot review for `build/ui-dark-workbench-toast-sticky-mode-final.png`.
 - If packaging is requested, verify the built exe separately; do not assume source tests prove packaged asset inclusion.
 - For preview behavior, manually check mouse-wheel zoom, left-button drag pan, double-click fit, and the zoom control row beside `对比` on a real image.
 - For pure-color mode, manually check a green/blue background sample on a dark preview background to confirm edge color residual is reduced.
