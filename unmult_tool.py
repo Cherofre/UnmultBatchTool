@@ -92,6 +92,14 @@ UI_FONTS = {
     "button": ("Microsoft YaHei UI", 10, "bold"),
 }
 
+UI_RADII = {
+    "panel": 12,
+    "button": 9,
+    "input": 8,
+    "control": 8,
+    "drop": 10,
+}
+
 
 def _version_key(version: str) -> tuple[int, ...]:
     cleaned = version.strip().lstrip("vV").split("-", 1)[0].split("+", 1)[0]
@@ -499,8 +507,10 @@ class UnmultApp:
         self.slider_value_entries: list[object] = []
         self.slider_entries_by_label: dict[str, object] = {}
         self.slider_entry_committers: dict[object, Callable[[], str]] = {}
+        self.slider_entry_shells_by_label: dict[str, object] = {}
         self.section_title_labels: dict[str, object] = {}
         self.section_accent_rules: dict[str, object] = {}
+        self.rounded_backgrounds: list[object] = []
         self.active_setting_entry = None
         self.worker_queue: queue.Queue[tuple[str, str]] = queue.Queue()
 
@@ -650,6 +660,17 @@ class UnmultApp:
             padding=(7, 6),
         )
         self.style.configure(
+            "Rounded.TEntry",
+            fieldbackground=colors["field_bg"],
+            foreground=colors["text"],
+            bordercolor=colors["field_bg"],
+            lightcolor=colors["field_bg"],
+            darkcolor=colors["field_bg"],
+            insertcolor=colors["text"],
+            relief="flat",
+            padding=(7, 5),
+        )
+        self.style.configure(
             "TCombobox",
             fieldbackground=colors["field_bg"],
             background=colors["field_bg"],
@@ -658,8 +679,26 @@ class UnmultApp:
             arrowcolor=colors["muted"],
             padding=(6, 5),
         )
+        self.style.configure(
+            "Rounded.TCombobox",
+            fieldbackground=colors["field_bg"],
+            background=colors["field_bg"],
+            foreground=colors["text"],
+            bordercolor=colors["field_bg"],
+            lightcolor=colors["field_bg"],
+            darkcolor=colors["field_bg"],
+            arrowcolor=colors["muted"],
+            relief="flat",
+            padding=(6, 5),
+        )
         self.style.map(
             "TCombobox",
+            fieldbackground=[("readonly", colors["field_bg"])],
+            selectbackground=[("readonly", colors["selection"])],
+            selectforeground=[("readonly", colors["text"])],
+        )
+        self.style.map(
+            "Rounded.TCombobox",
             fieldbackground=[("readonly", colors["field_bg"])],
             selectbackground=[("readonly", colors["selection"])],
             selectforeground=[("readonly", colors["text"])],
@@ -781,12 +820,18 @@ class UnmultApp:
         colors = UI_COLORS
         toolbar = tk.Frame(
             parent,
-            bg=colors["card_bg"],
-            highlightthickness=1,
-            highlightbackground=colors["border_soft"],
+            bg=colors["app_bg"],
+            highlightthickness=0,
             bd=0,
             padx=12,
             pady=8,
+        )
+        self._install_rounded_background(
+            toolbar,
+            fill=colors["card_bg"],
+            outline=colors["border_soft"],
+            radius=UI_RADII["panel"],
+            parent_bg=colors["app_bg"],
         )
         toolbar.grid(row=0, column=0, sticky="ew")
         toolbar.columnconfigure(8, weight=1)
@@ -828,6 +873,252 @@ class UnmultApp:
     def _toolbar_separator(self, parent):
         return self.tk.Frame(parent, width=1, bg=UI_COLORS["border_soft"], bd=0)
 
+    def _visual_background(self, widget, fallback: str) -> str:
+        bg = getattr(widget, "visual_bg", None)
+        if bg:
+            return bg
+        try:
+            return widget.cget("background")
+        except self.tk.TclError:
+            return fallback
+
+    def _rounded_rect_points(
+        self,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        radius: float,
+    ) -> list[float]:
+        radius = max(0, min(radius, (x2 - x1) / 2, (y2 - y1) / 2))
+        return [
+            x1 + radius,
+            y1,
+            x2 - radius,
+            y1,
+            x2,
+            y1,
+            x2,
+            y1 + radius,
+            x2,
+            y2 - radius,
+            x2,
+            y2,
+            x2 - radius,
+            y2,
+            x1 + radius,
+            y2,
+            x1,
+            y2,
+            x1,
+            y2 - radius,
+            x1,
+            y1 + radius,
+            x1,
+            y1,
+        ]
+
+    def _create_rounded_rect(
+        self,
+        canvas,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        radius: float,
+        **kwargs,
+    ) -> int:
+        return canvas.create_polygon(
+            self._rounded_rect_points(x1, y1, x2, y2, radius),
+            smooth=True,
+            splinesteps=12,
+            **kwargs,
+        )
+
+    def _install_rounded_background(
+        self,
+        widget,
+        *,
+        fill: str,
+        outline: str,
+        radius: int,
+        parent_bg: str | None = None,
+    ):
+        if parent_bg is None:
+            parent_bg = self._visual_background(widget.master, UI_COLORS["app_bg"])
+        widget.configure(bg=parent_bg, bd=0, highlightthickness=0)
+        widget.corner_radius = radius
+        widget.visual_bg = fill
+
+        canvas = self.tk.Canvas(
+            widget,
+            bg=parent_bg,
+            bd=0,
+            highlightthickness=0,
+            takefocus=False,
+        )
+        canvas.place(x=0, y=0, relwidth=1, relheight=1)
+        canvas.corner_radius = radius
+        canvas.visual_bg = fill
+        self.rounded_backgrounds.append(canvas)
+
+        def redraw(_event=None) -> None:
+            width = max(2, widget.winfo_width())
+            height = max(2, widget.winfo_height())
+            canvas.configure(bg=parent_bg)
+            canvas.delete("all")
+            self._create_rounded_rect(
+                canvas,
+                1,
+                1,
+                width - 1,
+                height - 1,
+                radius,
+                fill=fill,
+                outline=outline,
+                width=1,
+            )
+            canvas.tk.call("lower", canvas._w)
+
+        widget.bind("<Configure>", redraw, add="+")
+        redraw()
+        return canvas
+
+    def _create_entry_shell(self, parent, *, textvariable, width=None, justify=None):
+        colors = UI_COLORS
+        parent_bg = self._visual_background(parent, colors["card_bg"])
+        shell = self.tk.Frame(parent, bg=parent_bg, bd=0, highlightthickness=0)
+        self._install_rounded_background(
+            shell,
+            fill=colors["field_bg"],
+            outline=colors["border"],
+            radius=UI_RADII["input"],
+            parent_bg=parent_bg,
+        )
+        shell.columnconfigure(0, weight=1)
+        entry_options = {
+            "textvariable": textvariable,
+            "style": "Rounded.TEntry",
+        }
+        if width is not None:
+            entry_options["width"] = width
+        if justify is not None:
+            entry_options["justify"] = justify
+        entry = self.ttk.Entry(shell, **entry_options)
+        entry.grid(row=0, column=0, sticky="ew", padx=2, pady=2)
+        return shell, entry
+
+    def _create_combobox_shell(
+        self,
+        parent,
+        *,
+        textvariable,
+        values,
+        width=None,
+        state="readonly",
+    ):
+        colors = UI_COLORS
+        parent_bg = self._visual_background(parent, colors["card_bg"])
+        shell = self.tk.Frame(parent, bg=parent_bg, bd=0, highlightthickness=0)
+        self._install_rounded_background(
+            shell,
+            fill=colors["field_bg"],
+            outline=colors["border"],
+            radius=UI_RADII["input"],
+            parent_bg=parent_bg,
+        )
+        shell.columnconfigure(0, weight=1)
+        combo_options = {
+            "textvariable": textvariable,
+            "state": state,
+            "values": values,
+            "style": "Rounded.TCombobox",
+        }
+        if width is not None:
+            combo_options["width"] = width
+        combo = self.ttk.Combobox(shell, **combo_options)
+        combo.grid(row=0, column=0, sticky="ew", padx=2, pady=2)
+        return shell, combo
+
+    def _create_toggle_button(
+        self,
+        parent,
+        *,
+        text: str,
+        value: str,
+        variable,
+        command,
+        width: int,
+        height: int = 34,
+    ):
+        colors = UI_COLORS
+        parent_bg = self._visual_background(parent, colors["card_bg"])
+        canvas = self.tk.Canvas(
+            parent,
+            width=width,
+            height=height,
+            bg=parent_bg,
+            bd=0,
+            highlightthickness=0,
+            cursor="hand2",
+            takefocus=True,
+        )
+        canvas.corner_radius = UI_RADII["button"]
+        state = {"hover": False, "pressed": False}
+
+        def selected() -> bool:
+            return variable.get() == value
+
+        def redraw() -> None:
+            canvas.delete("all")
+            is_selected = selected()
+            if state["pressed"]:
+                fill = colors["zoom_button_pressed"]
+            elif is_selected:
+                fill = colors["accent_soft"]
+            elif state["hover"]:
+                fill = colors["surface_hover"]
+            else:
+                fill = colors["surface"]
+            outline = colors["accent"] if is_selected or canvas.focus_get() == canvas else colors["border"]
+            self._create_rounded_rect(
+                canvas,
+                1,
+                1,
+                max(width, canvas.winfo_width()) - 1,
+                max(height, canvas.winfo_height()) - 1,
+                UI_RADII["button"],
+                fill=fill,
+                outline=outline,
+            )
+            canvas.create_text(
+                max(width, canvas.winfo_width()) / 2,
+                max(height, canvas.winfo_height()) / 2,
+                text=text,
+                fill=colors["title_text"] if is_selected else colors["text"],
+                font=UI_FONTS["small"],
+            )
+
+        def activate(_event=None) -> str:
+            state["pressed"] = False
+            variable.set(value)
+            command()
+            redraw()
+            return "break"
+
+        canvas.bind("<Configure>", lambda _event: redraw())
+        canvas.bind("<Enter>", lambda _event: (state.update(hover=True), redraw()))
+        canvas.bind("<Leave>", lambda _event: (state.update(hover=False, pressed=False), redraw()))
+        canvas.bind("<ButtonPress-1>", lambda _event: (state.update(pressed=True), redraw(), "break")[-1])
+        canvas.bind("<ButtonRelease-1>", activate)
+        canvas.bind("<Return>", activate)
+        canvas.bind("<space>", activate)
+        canvas.bind("<FocusIn>", lambda _event: redraw())
+        canvas.bind("<FocusOut>", lambda _event: redraw())
+        variable.trace_add("write", lambda *_args: redraw())
+        redraw()
+        return canvas
+
     def _build_header(self, parent) -> None:
         tk = self.tk
         colors = UI_COLORS
@@ -868,18 +1159,25 @@ class UnmultApp:
         tk = self.tk
         colors = UI_COLORS
         fonts = UI_FONTS
+        parent_bg = self._visual_background(parent, colors["panel_bg"])
         section = tk.Frame(
             parent,
-            bg=colors["card_bg"],
-            highlightthickness=1,
-            highlightbackground=colors["border"],
+            bg=parent_bg,
+            highlightthickness=0,
             bd=0,
+        )
+        self._install_rounded_background(
+            section,
+            fill=colors["card_bg"],
+            outline=colors["border"],
+            radius=UI_RADII["panel"],
+            parent_bg=parent_bg,
         )
         section.grid(row=row, column=0, sticky=sticky, pady=(0, 10))
         section.columnconfigure(0, weight=1)
 
         header = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=8)
-        header.grid(row=0, column=0, sticky="ew")
+        header.grid(row=0, column=0, sticky="ew", padx=1, pady=(1, 0))
         header.columnconfigure(1, weight=1)
 
         accent = tk.Frame(
@@ -905,7 +1203,7 @@ class UnmultApp:
         self.section_accent_rules[title] = accent
 
         body = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=0)
-        body.grid(row=1, column=0, sticky="nsew", pady=(0, 12))
+        body.grid(row=1, column=0, sticky="nsew", padx=1, pady=(0, 12))
         body.columnconfigure(0, weight=1)
         return section, body
 
@@ -954,11 +1252,8 @@ class UnmultApp:
         colors = UI_COLORS
         palette = self._button_palette(variant)
         height = 40 if variant == "primary" else 38
-        radius = 6
-        try:
-            parent_bg = parent.cget("background")
-        except self.tk.TclError:
-            parent_bg = colors["card_bg"]
+        radius = UI_RADII["button"]
+        parent_bg = self._visual_background(parent, colors["card_bg"])
         button = tk.Canvas(
             parent,
             width=width,
@@ -969,6 +1264,7 @@ class UnmultApp:
             cursor="hand2",
             takefocus=True,
         )
+        button.corner_radius = radius
         state = {"bg": palette["bg"], "border": palette["border"]}
 
         def rounded_rect(
@@ -1076,11 +1372,17 @@ class UnmultApp:
 
         drop_zone = tk.Frame(
             body,
-            bg=colors["surface"],
-            highlightthickness=1,
-            highlightbackground=colors["border_soft"],
+            bg=colors["card_bg"],
+            highlightthickness=0,
             bd=0,
             height=86,
+        )
+        self._install_rounded_background(
+            drop_zone,
+            fill=colors["surface"],
+            outline=colors["border_soft"],
+            radius=UI_RADII["drop"],
+            parent_bg=colors["card_bg"],
         )
         drop_zone.grid(row=0, column=0, sticky="ew")
         drop_zone.grid_propagate(False)
@@ -1121,7 +1423,11 @@ class UnmultApp:
             padx=(12, 0),
         )
 
-        ttk.Entry(body, textvariable=self.output_dir).grid(
+        self.output_dir_entry_shell, self.output_dir_entry = self._create_entry_shell(
+            body,
+            textvariable=self.output_dir,
+        )
+        self.output_dir_entry_shell.grid(
             row=1,
             column=0,
             sticky="ew",
@@ -1134,7 +1440,12 @@ class UnmultApp:
             padx=(8, 0),
             pady=(4, 0),
         )
-        ttk.Entry(body, textvariable=self.suffix, width=14).grid(
+        self.suffix_entry_shell, self.suffix_entry = self._create_entry_shell(
+            body,
+            textvariable=self.suffix,
+            width=14,
+        )
+        self.suffix_entry_shell.grid(
             row=1,
             column=2,
             sticky="ew",
@@ -1268,14 +1579,13 @@ class UnmultApp:
             sticky="ew",
             pady=4,
         )
-        mode_box = ttk.Combobox(
+        self.mode_combobox_shell, mode_box = self._create_combobox_shell(
             self.black_settings_frame,
             textvariable=self.mode,
-            state="readonly",
             values=("max", "luma", "average"),
             width=12,
         )
-        mode_box.grid(row=3, column=1, sticky="ew", pady=4)
+        self.mode_combobox_shell.grid(row=3, column=1, sticky="ew", pady=4)
         mode_box.bind("<<ComboboxSelected>>", lambda _event: self.schedule_preview_update())
 
         self.solid_settings_frame = tk.Frame(body, bg=colors["card_bg"])
@@ -1289,12 +1599,12 @@ class UnmultApp:
             sticky="ew",
             pady=4,
         )
-        key_entry = ttk.Entry(
+        self.key_color_entry_shell, key_entry = self._create_entry_shell(
             self.solid_settings_frame,
             textvariable=self.key_color,
             width=12,
         )
-        key_entry.grid(row=0, column=1, sticky="ew", pady=4)
+        self.key_color_entry_shell.grid(row=0, column=1, sticky="ew", pady=4)
         key_entry.bind("<Return>", lambda _event: self.schedule_preview_update())
         key_entry.bind("<FocusOut>", lambda _event: self.schedule_preview_update())
 
@@ -1385,8 +1695,21 @@ class UnmultApp:
         )
         self.clear_files_button.grid(row=0, column=1)
 
+        list_shell = tk.Frame(body, bg=colors["card_bg"], bd=0, highlightthickness=0)
+        self.file_list_shell = list_shell
+        self._install_rounded_background(
+            list_shell,
+            fill=colors["surface"],
+            outline=colors["border_soft"],
+            radius=UI_RADII["input"],
+            parent_bg=colors["card_bg"],
+        )
+        list_shell.grid(row=0, column=0, sticky="nsew")
+        list_shell.rowconfigure(0, weight=1)
+        list_shell.columnconfigure(0, weight=1)
+
         self.file_list = tk.Listbox(
-            body,
+            list_shell,
             width=34,
             height=7,
             selectmode="extended",
@@ -1395,21 +1718,21 @@ class UnmultApp:
             selectbackground=colors["selection"],
             selectforeground=colors["text"],
             activestyle="none",
-            highlightthickness=1,
+            highlightthickness=0,
             highlightcolor=colors["accent"],
             highlightbackground=colors["border_soft"],
             relief="flat",
             borderwidth=0,
         )
         list_scrollbar = ttk.Scrollbar(
-            body,
+            list_shell,
             orient="vertical",
             style="Vertical.TScrollbar",
         )
         self.file_list.configure(yscrollcommand=list_scrollbar.set)
         list_scrollbar.configure(command=self.file_list.yview)
-        self.file_list.grid(row=0, column=0, sticky="nsew")
-        list_scrollbar.grid(row=0, column=1, sticky="ns", padx=(6, 0))
+        self.file_list.grid(row=0, column=0, sticky="nsew", padx=(2, 0), pady=2)
+        list_scrollbar.grid(row=0, column=1, sticky="ns", padx=(6, 2), pady=2)
         self.file_list.bind(
             "<<ListboxSelect>>",
             lambda _event: self.load_selected_preview(),
@@ -1424,12 +1747,18 @@ class UnmultApp:
         fonts = UI_FONTS
         main = tk.Frame(
             parent,
-            bg=colors["preview_bg"],
-            highlightthickness=1,
-            highlightbackground=colors["border"],
+            bg=colors["app_bg"],
+            highlightthickness=0,
             bd=0,
             padx=14,
             pady=14,
+        )
+        self._install_rounded_background(
+            main,
+            fill=colors["preview_bg"],
+            outline=colors["border"],
+            radius=UI_RADII["panel"],
+            parent_bg=colors["app_bg"],
         )
         main.grid(row=row, column=0, sticky="nsew", pady=(0, 10))
         main.columnconfigure(0, weight=1)
@@ -1533,27 +1862,14 @@ class UnmultApp:
         self.compare_button.grid(row=0, column=4, sticky="e", padx=(8, 0))
 
     def _add_preview_bg_option(self, parent, text: str, value: str, column: int) -> None:
-        colors = UI_COLORS
-        button = self.tk.Radiobutton(
+        button = self._create_toggle_button(
             parent,
             text=text,
             value=value,
             variable=self.preview_bg,
             command=self.schedule_preview_update,
-            indicatoron=False,
-            bg=colors["surface"],
-            fg=colors["text"],
-            activebackground=colors["surface_hover"],
-            activeforeground=colors["text"],
-            selectcolor=colors["accent_soft"],
-            relief="flat",
-            bd=0,
-            highlightthickness=1,
-            highlightbackground=colors["border_soft"],
-            highlightcolor=colors["accent"],
-            padx=10,
-            pady=4,
-            font=UI_FONTS["small"],
+            width=52,
+            height=32,
         )
         button.grid(row=0, column=column, padx=(0, 6))
 
@@ -1603,48 +1919,31 @@ class UnmultApp:
             parent,
             width=width,
             height=38,
-            bg=parent.cget("background"),
+            bg=self._visual_background(parent, colors["preview_bg"]),
             bd=0,
             highlightthickness=0,
             cursor="hand2",
             takefocus=True,
         )
+        canvas.corner_radius = UI_RADII["control"]
         state = {"bg": colors["zoom_button_bg"], "border": colors["zoom_button_border"]}
 
         def label() -> str:
             return text.get() if hasattr(text, "get") else str(text)
 
         def rounded_rect(fill: str, outline: str) -> None:
-            radius = 5
             button_width = max(width, canvas.winfo_width())
             button_height = max(38, canvas.winfo_height())
-            points = [
-                1 + radius,
+            self._create_rounded_rect(
+                canvas,
                 1,
-                button_width - 1 - radius,
                 1,
                 button_width - 1,
-                1,
-                button_width - 1,
-                1 + radius,
-                button_width - 1,
-                button_height - 1 - radius,
-                button_width - 1,
                 button_height - 1,
-                button_width - 1 - radius,
-                button_height - 1,
-                1 + radius,
-                button_height - 1,
-                1,
-                button_height - 1,
-                1,
-                button_height - 1 - radius,
-                1,
-                1 + radius,
-                1,
-                1,
-            ]
-            canvas.create_polygon(points, smooth=True, splinesteps=12, fill=fill, outline=outline)
+                UI_RADII["control"],
+                fill=fill,
+                outline=outline,
+            )
 
         def redraw() -> None:
             canvas.delete("all")
@@ -1687,27 +1986,14 @@ class UnmultApp:
         value: str,
         column: int,
     ) -> None:
-        colors = UI_COLORS
-        button = self.tk.Radiobutton(
+        button = self._create_toggle_button(
             parent,
             text=text,
             value=value,
             variable=self.processing_mode,
             command=self._set_processing_mode,
-            indicatoron=False,
-            bg=colors["surface"],
-            fg=colors["text"],
-            activebackground=colors["surface_hover"],
-            activeforeground=colors["text"],
-            selectcolor=colors["accent_soft"],
-            relief="flat",
-            bd=0,
-            highlightthickness=1,
-            highlightbackground=colors["border_soft"],
-            highlightcolor=colors["accent"],
-            padx=10,
-            pady=5,
-            font=UI_FONTS["small"],
+            width=82,
+            height=34,
         )
         button.grid(row=0, column=column, sticky="w", padx=(0, 6))
 
@@ -2057,13 +2343,13 @@ class UnmultApp:
         slider.grid(row=row, column=1, sticky="ew", pady=4)
 
         value_text = tk.StringVar()
-        value_entry = ttk.Entry(
+        value_entry_shell, value_entry = self._create_entry_shell(
             parent,
-            width=7,
             textvariable=value_text,
+            width=7,
             justify="right",
         )
-        value_entry.grid(row=row, column=2, sticky="e", padx=(8, 0), pady=4)
+        value_entry_shell.grid(row=row, column=2, sticky="e", padx=(8, 0), pady=4)
 
         def formatted_value() -> str:
             value = variable.get()
@@ -2102,6 +2388,7 @@ class UnmultApp:
         variable.trace_add("write", refresh_entry)
         self.slider_value_entries.append(value_entry)
         self.slider_entries_by_label[label] = value_entry
+        self.slider_entry_shells_by_label[label] = value_entry_shell
         self.slider_entry_committers[value_entry] = commit_entry
         value_entry.bind("<FocusIn>", remember_entry)
         value_entry.bind("<ButtonPress-1>", remember_entry)

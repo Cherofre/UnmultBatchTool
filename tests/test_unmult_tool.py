@@ -13,6 +13,7 @@ from unmult_tool import (
     PREVIEW_EMPTY_TEXT,
     PREVIEW_MAX_EDGE,
     UI_COLORS,
+    UI_RADII,
     UnmultSettings,
     UnmultApp,
     check_update_status,
@@ -321,6 +322,47 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_dark_workbench_uses_consistent_rounded_surface_tokens(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertGreaterEqual(UI_RADII["panel"], 10)
+            self.assertEqual(app.import_section.corner_radius, UI_RADII["panel"])
+            self.assertEqual(app.export_section.corner_radius, UI_RADII["panel"])
+            self.assertEqual(app.preview_frame.corner_radius, UI_RADII["panel"])
+            self.assertEqual(app.file_list_shell.corner_radius, UI_RADII["input"])
+            self.assertGreaterEqual(len(app.rounded_backgrounds), 5)
+        finally:
+            self.destroy_app(app)
+
+    def test_canvas_buttons_use_rounded_radius_tokens(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.open_output_dir_button.corner_radius, UI_RADII["button"])
+            self.assertEqual(app.compare_button.corner_radius, UI_RADII["button"])
+            self.assertEqual(app.zoom_out_button.corner_radius, UI_RADII["control"])
+            self.assertEqual(app.zoom_fit_button.corner_radius, UI_RADII["control"])
+        finally:
+            self.destroy_app(app)
+
+    def test_key_entries_are_wrapped_in_rounded_shells(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.output_dir_entry_shell.corner_radius, UI_RADII["input"])
+            self.assertEqual(app.suffix_entry_shell.corner_radius, UI_RADII["input"])
+            self.assertEqual(app.key_color_entry_shell.corner_radius, UI_RADII["input"])
+            self.assertEqual(
+                app.slider_entry_shells_by_label["黑场"].corner_radius,
+                UI_RADII["input"],
+            )
+        finally:
+            self.destroy_app(app)
+
     def test_window_title_uses_transparent_batch_tool_name(self):
         app = UnmultApp()
         try:
@@ -359,7 +401,7 @@ class UnmultToolTests(unittest.TestCase):
             app.root.update_idletasks()
 
             self.assertEqual(app.import_section.winfo_class(), "Frame")
-            self.assertEqual(app.export_section.cget("background"), UI_COLORS["card_bg"])
+            self.assertEqual(app.export_section.visual_bg, UI_COLORS["card_bg"])
             self.assertEqual(app.file_list.cget("background"), UI_COLORS["surface"])
         finally:
             self.destroy_app(app)
