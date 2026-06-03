@@ -312,6 +312,91 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_remove_selected_file_removes_only_current_selection(self):
+        app = UnmultApp()
+        try:
+            first = Path("first.png")
+            second = Path("second.png")
+            app.files = [first, second]
+            app.refresh_file_list()
+            app.file_list.selection_set(1)
+
+            app.remove_selected_file()
+
+            self.assertEqual(app.files, [first])
+            self.assertEqual(app.file_list.size(), 1)
+            self.assertEqual(app.preview_position.get(), "0 / 1")
+        finally:
+            self.destroy_app(app)
+
+    def test_process_selected_file_processes_only_current_selection(self):
+        class ImmediateThread:
+            def __init__(self, target, daemon):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+        app = UnmultApp()
+        try:
+            first = Path("first.png")
+            second = Path("second.png")
+            app.files = [first, second]
+            app.refresh_file_list()
+            app.file_list.selection_set(1)
+
+            with patch("unmult_tool.threading.Thread", ImmediateThread), patch(
+                "unmult_tool.process_images",
+                return_value=[Path("second_unmult.png")],
+            ) as process:
+                app.messagebox.showinfo = Mock()
+                app.process_selected_file()
+                app.root.after_cancel(app.worker_poll_job)
+                app.worker_poll_job = None
+                app._poll_worker_queue()
+
+            process.assert_called_once()
+            self.assertEqual(process.call_args.args[0], [second])
+            self.assertFalse(app.is_processing)
+        finally:
+            self.destroy_app(app)
+
+    def test_open_output_dir_creates_and_opens_configured_directory(self):
+        with TemporaryDirectory() as tmp:
+            output_dir = Path(tmp) / "new-output"
+            app = UnmultApp()
+            try:
+                app.output_dir.set(str(output_dir))
+
+                with patch("unmult_tool.open_path_in_file_manager") as open_path:
+                    app.open_output_dir()
+
+                self.assertTrue(output_dir.exists())
+                open_path.assert_called_once_with(output_dir)
+            finally:
+                self.destroy_app(app)
+
+    def test_context_menus_expose_file_and_preview_actions(self):
+        app = UnmultApp()
+        try:
+            file_labels = [
+                app.file_list_context_menu.entrycget(index, "label")
+                for index in range(app.file_list_context_menu.index("end") + 1)
+                if app.file_list_context_menu.type(index) != "separator"
+            ]
+            preview_labels = [
+                app.preview_context_menu.entrycget(index, "label")
+                for index in range(app.preview_context_menu.index("end") + 1)
+                if app.preview_context_menu.type(index) != "separator"
+            ]
+
+            self.assertIn("单独处理此图", file_labels)
+            self.assertIn("移除此图", file_labels)
+            self.assertIn("单独处理当前图", preview_labels)
+            self.assertIn("打开输出文件夹", preview_labels)
+        finally:
+            self.destroy_app(app)
+
     def test_overwrite_mode_keeps_same_stem_batch_outputs_unique(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

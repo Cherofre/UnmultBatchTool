@@ -6,6 +6,8 @@ import math
 import os
 import queue
 import re
+import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -321,6 +323,14 @@ def process_images(
     return written
 
 
+def open_path_in_file_manager(path: Path) -> None:
+    if os.name == "nt":
+        os.startfile(str(path))  # type: ignore[attr-defined]
+        return
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    subprocess.Popen([opener, str(path)])
+
+
 def checkerboard(size: tuple[int, int], cell: int = 16) -> Image.Image:
     width, height = size
     image = Image.new("RGB", size, "#d9d9d9")
@@ -630,17 +640,19 @@ class UnmultApp:
             column=1,
             padx=(0, 8),
         )
-        self._create_button(toolbar, "清空列表", self.clear_files, width=98).grid(
-            row=0,
-            column=2,
-            padx=(0, 12),
-        )
-        self._toolbar_separator(toolbar).grid(row=0, column=3, sticky="ns", padx=(0, 12))
+        self._toolbar_separator(toolbar).grid(row=0, column=2, sticky="ns", padx=(4, 12))
         self._create_button(toolbar, "重置参数", self.reset_settings, width=98).grid(
             row=0,
-            column=4,
+            column=3,
             padx=(0, 8),
         )
+        self.open_output_dir_button = self._create_button(
+            toolbar,
+            "打开输出文件夹",
+            self.open_output_dir,
+            width=130,
+        )
+        self.open_output_dir_button.grid(row=0, column=4, padx=(0, 8))
         self._create_button(toolbar, "使用说明", self.show_help, width=98).grid(
             row=0,
             column=9,
@@ -1028,6 +1040,23 @@ class UnmultApp:
         body.rowconfigure(0, weight=1)
         body.columnconfigure(0, weight=1)
 
+        actions = tk.Frame(self.file_list_section, bg=colors["card_bg"])
+        actions.grid(row=0, column=0, sticky="e", padx=(0, 10), pady=4)
+        self.remove_selected_button = self._create_button(
+            actions,
+            "移除选中",
+            self.remove_selected_file,
+            width=86,
+        )
+        self.remove_selected_button.grid(row=0, column=0, padx=(0, 6))
+        self.clear_files_button = self._create_button(
+            actions,
+            "清空列表",
+            self.clear_files,
+            width=86,
+        )
+        self.clear_files_button.grid(row=0, column=1)
+
         self.file_list = tk.Listbox(
             body,
             width=34,
@@ -1056,6 +1085,9 @@ class UnmultApp:
             "<<ListboxSelect>>",
             lambda _event: self.load_selected_preview(),
         )
+        self.file_list.bind("<Button-3>", self._show_file_list_context_menu)
+        self.file_list.bind("<Control-Button-1>", self._show_file_list_context_menu)
+        self._build_file_list_context_menu()
 
     def _build_preview_area(self, parent, row: int) -> None:
         tk = self.tk
@@ -1115,6 +1147,9 @@ class UnmultApp:
             "<Configure>",
             lambda _event: self.schedule_preview_update(delay=180),
         )
+        self.preview_label.bind("<Button-3>", self._show_preview_context_menu)
+        self.preview_label.bind("<Control-Button-1>", self._show_preview_context_menu)
+        self._build_preview_context_menu()
 
         nav = tk.Frame(main, bg=colors["preview_bg"])
         nav.grid(row=2, column=0, sticky="ew", pady=(10, 0))
@@ -1171,6 +1206,59 @@ class UnmultApp:
             font=UI_FONTS["small"],
         )
         button.grid(row=0, column=column, padx=(0, 6))
+
+    def _build_file_list_context_menu(self) -> None:
+        self.file_list_context_menu = self.tk.Menu(self.root, tearoff=False)
+        self.file_list_context_menu.add_command(
+            label="单独处理此图",
+            command=self.process_selected_file,
+        )
+        self.file_list_context_menu.add_command(
+            label="移除此图",
+            command=self.remove_selected_file,
+        )
+        self.file_list_context_menu.add_separator()
+        self.file_list_context_menu.add_command(
+            label="打开原图所在文件夹",
+            command=self.open_selected_file_folder,
+        )
+
+    def _build_preview_context_menu(self) -> None:
+        self.preview_context_menu = self.tk.Menu(self.root, tearoff=False)
+        self.preview_context_menu.add_command(
+            label="单独处理当前图",
+            command=self.process_selected_file,
+        )
+        self.preview_context_menu.add_command(
+            label="打开原图所在文件夹",
+            command=self.open_selected_file_folder,
+        )
+        self.preview_context_menu.add_command(
+            label="打开输出文件夹",
+            command=self.open_output_dir,
+        )
+        self.preview_context_menu.add_separator()
+        self.preview_context_menu.add_command(
+            label="移除当前图",
+            command=self.remove_selected_file,
+        )
+
+    def _show_file_list_context_menu(self, event) -> str:
+        if self.file_list.size() > 0:
+            index = self.file_list.nearest(event.y)
+            if 0 <= index < self.file_list.size():
+                self.file_list.selection_clear(0, self.tk.END)
+                self.file_list.selection_set(index)
+                self.file_list.activate(index)
+                self._update_preview_position()
+        self.file_list_context_menu.tk_popup(event.x_root, event.y_root)
+        self.file_list_context_menu.grab_release()
+        return "break"
+
+    def _show_preview_context_menu(self, event) -> str:
+        self.preview_context_menu.tk_popup(event.x_root, event.y_root)
+        self.preview_context_menu.grab_release()
+        return "break"
 
     def _build_status_bar(self, parent) -> None:
         self.status_bar = self.tk.Label(
@@ -1592,11 +1680,29 @@ class UnmultApp:
             self._clear_preview_display()
         self._update_preview_position()
 
-    def selected_file(self) -> Path | None:
+    def selected_file_index(self) -> int | None:
         selected = self.file_list.curselection()
         if not selected:
+            return None
+        index = selected[0]
+        if index >= len(self.files):
+            return None
+        return index
+
+    def selected_file(self) -> Path | None:
+        index = self.selected_file_index()
+        if index is None:
             return self.files[0] if self.files else None
-        return self.files[selected[0]]
+        return self.files[index]
+
+    def remove_selected_file(self) -> None:
+        index = self.selected_file_index()
+        if index is None:
+            self.status.set("请先选择要移除的图片。")
+            return
+        removed = self.files.pop(index)
+        self.refresh_file_list()
+        self.status.set(f"已移除：{removed.name}")
 
     def load_selected_preview(self) -> None:
         path = self.selected_file()
@@ -1706,6 +1812,65 @@ class UnmultApp:
         selected = self.filedialog.askdirectory(title="选择输出目录")
         if selected:
             self.output_dir.set(selected)
+
+    def open_output_dir(self) -> None:
+        output_dir = Path(self.output_dir.get()).expanduser()
+        try:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            open_path_in_file_manager(output_dir)
+            self.status.set(f"已打开输出文件夹：{output_dir}")
+        except Exception as exc:
+            self.status.set("打开输出文件夹失败。")
+            self.messagebox.showerror("无法打开输出文件夹", f"{output_dir}\n\n{exc}")
+
+    def open_selected_file_folder(self) -> None:
+        path = self.selected_file()
+        if path is None:
+            self.status.set("请先选择图片。")
+            return
+        folder = path.parent
+        try:
+            open_path_in_file_manager(folder)
+            self.status.set(f"已打开原图所在文件夹：{folder}")
+        except Exception as exc:
+            self.status.set("打开原图所在文件夹失败。")
+            self.messagebox.showerror("无法打开原图所在文件夹", f"{folder}\n\n{exc}")
+
+    def process_selected_file(self) -> None:
+        path = self.selected_file()
+        if path is None:
+            self.messagebox.showwarning("没有图片", "请先添加并选择一张图片。")
+            return
+        if self.is_processing:
+            self.status.set("处理正在进行中，请稍候。")
+            return
+
+        output_dir = Path(self.output_dir.get()).expanduser()
+        settings = self.settings()
+        suffix = self.suffix.get() or "_unmult"
+        overwrite = self.overwrite.get()
+        protected_files = list(self.files)
+        self.is_processing = True
+        self.status.set(f"正在处理：{path.name}")
+
+        def worker() -> None:
+            try:
+                written = process_images(
+                    [path],
+                    output_dir,
+                    settings,
+                    suffix,
+                    overwrite,
+                    set(),
+                    protected_files,
+                )
+                self.worker_queue.put(
+                    ("done", f"完成：已输出 {len(written)} 个 PNG 到 {output_dir}")
+                )
+            except Exception as exc:
+                self.worker_queue.put(("error", str(exc)))
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def start_batch(self) -> None:
         if not self.files:
