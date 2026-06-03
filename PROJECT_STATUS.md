@@ -3,7 +3,7 @@
 Last Updated: 2026-06-03
 
 Project: UnmultBatchTool
-Phase: dark workbench feature branch implemented
+Phase: dark workbench visual fidelity polish
 
 Current state:
 - Working branch for this round: `codex/dark-workbench-ui`.
@@ -43,6 +43,7 @@ Current state:
 - Added workbench actions: `保存到当前图`, `套用到选中`, `保存并导出当前`, and `导出全部`. The file list now supports extended multi-selection.
 - Mixed black/solid batch export is implemented in source: batch export routes each file through its saved settings when available, so black-background and pure-color assets can share one list.
 - Restyled the source UI as a dark graphite workbench with orange accents, dark preview surface, dark file list, orange sliders, and orange primary actions.
+- Polished the dark workbench UI for closer generated-reference fidelity: Chinese text now uses a clearer Windows UI font with brighter contrast, section/preview/about titles use warm heading color plus orange accent rules, ttk hover/scale styles stay dark, vertical scrollbars are slim and arrowless, and the preview zoom controls are flat dark square buttons aligned beside `对比`.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -88,10 +89,11 @@ Verification evidence:
 - Workbench actions checkpoint: red tests first showed batch export still using global settings, missing apply-selected helper, and old context-menu labels; after implementation, `python -m unittest tests.test_unmult_tool` ran 55 tests and passed, `python -m py_compile unmult_tool.py` passed, GUI smoke confirmed extended list selection and workbench buttons/menu labels, and `git diff --check` passed except Windows CRLF warnings.
 - Dark orange theme checkpoint: red test first found `UI_COLORS["app_bg"] == "#eef1f5"` instead of `#101318`; after replacing theme tokens, `python -m unittest tests.test_unmult_tool` ran 55 tests and passed, `python -m py_compile unmult_tool.py` passed, `git diff --check` passed except Windows CRLF warnings, and GUI smoke confirmed root `#101318`, accent `#ff8a3d`, preview `#050607`, file list `#20262d`, text `#f4f7fb`, and extended list selection.
 - Final dark workbench verification: `python -m unittest tests.test_unmult_tool` ran 55 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke at `1280x800` in solid mode confirmed root `#101318`, accent `#ff8a3d`, preview `#050607`, file list `#20262d`, extended selection, workbench buttons, and file list height `92`.
+- Dark visual fidelity polish: red tests first failed for missing title text tokens, missing section title/accent handles, default arrow scrollbars, light ttk button hover, and the old zoom panel background; after implementation, `python -m unittest tests.test_unmult_tool` ran 60 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings. Screenshot review captured `build/ui-dark-workbench-polished.png` and confirmed clearer Microsoft YaHei UI text, warm heading titles with orange accent rules, arrowless slim scrollbars, and flat dark square zoom buttons beside `对比`.
 
 Dirty state:
 - Work is now on branch `codex/dark-workbench-ui`.
-- Branch contains local feature commits after `codex/transparent-tool-updates`; it has not been pushed.
+- Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6`; it has not been pushed.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:

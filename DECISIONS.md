@@ -215,3 +215,11 @@ Status: active
 Decision: Restyle the source UI around dark graphite surfaces and restrained orange highlights, while preserving the existing toolbar/sidebar/preview/export layout.
 
 Reason: The user's reference points to a professional game-art tool feel. The dark workbench theme also suits texture inspection better than the previous light panel style.
+
+### 2026-06-03: Polish dark workbench readability and control shape
+
+Status: active
+
+Decision: Use `Microsoft YaHei UI` for clearer Chinese text, keep primary/muted/title colors at stronger dark-mode contrast, render section titles as warm heading text with a short orange accent rule, remove arrow elements from vertical scrollbars, and make the preview zoom controls flat dark square buttons aligned beside `对比`.
+
+Reason: The user said the dark UI still did not match the generated reference closely enough: text looked unclear, title color was wrong, and the wheel/zoom/scroll control colors and form felt off.
