@@ -244,6 +244,6 @@ Reason: The user pointed out the upload drop zone duplicated whole-app drag-and-
 
 Status: active
 
-Decision: Remove the bottom status bar from the layout. Keep existing `status` updates as a floating toast that can be closed, auto-dismisses, and caps long messages to the window. Pin `模式`, `保存`, and `套用` at the top of the settings panel while keeping export-specific actions in the export section.
+Decision: Remove the bottom status bar from the layout. Keep existing `status` updates as a floating toast that can be closed, auto-dismisses, and caps long messages to the window. Keep the settings mode switch sticky at the top of the settings panel, but place smaller `保存当前` / `套用选中` actions in the settings title row. Export-specific actions stay in the export section.
 
-Reason: The bottom notification strip consumed layout space without helping the workbench flow. Mode and save/apply are repeated per-image work actions, so they should stay visible while the parameter controls scroll.
+Reason: The bottom notification strip consumed layout space without helping the workbench flow. The mode switch affects which controls are visible and should remain sticky, while save/apply are secondary parameter actions and read better as compact title-row controls.
