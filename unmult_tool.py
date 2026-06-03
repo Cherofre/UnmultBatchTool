@@ -20,6 +20,7 @@ from PIL import Image, ImageTk
 
 
 APP_VERSION = "1.0.0"
+APP_NAME = "透明批处理工具"
 PROJECT_OWNER = "Cherofre"
 PROJECT_REPO = "UnmultBatchTool"
 PROJECT_RELEASES_URL = f"https://github.com/{PROJECT_OWNER}/{PROJECT_REPO}/releases"
@@ -372,7 +373,7 @@ class UnmultApp:
         self.drop_file_token = DND_FILES
 
         self.root = TkinterDnD.Tk() if TkinterDnD is not None else tk.Tk()
-        self.root.title("Unmult 去黑批处理工具")
+        self.root.title(APP_NAME)
         self.root.geometry("1280x760")
         self.root.minsize(1120, 680)
         self.style = ttk.Style(self.root)
@@ -685,7 +686,7 @@ class UnmultApp:
 
         tk.Label(
             header,
-            text="Unmult 去黑批处理工具",
+            text=APP_NAME,
             bg=colors["header_bg"],
             fg=colors["text"],
             font=fonts["title"],
@@ -696,7 +697,7 @@ class UnmultApp:
         )
         tk.Label(
             header,
-            text="批量移除黑底素材，生成透明 PNG",
+            text="批量处理素材背景，生成透明 PNG",
             bg=colors["header_bg"],
             fg=colors["muted"],
             font=fonts["small"],
@@ -1494,13 +1495,14 @@ class UnmultApp:
         body.grid(row=0, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1)
 
-        tk.Label(
+        self.about_title_label = tk.Label(
             body,
-            text="Unmult 去黑批处理工具",
+            text=APP_NAME,
             bg=colors["card_bg"],
             fg=colors["text"],
             font=UI_FONTS["section"],
-        ).grid(row=0, column=0, sticky="w")
+        )
+        self.about_title_label.grid(row=0, column=0, sticky="w")
         self.about_version_label = tk.Label(
             body,
             text=f"版本 {APP_VERSION}",
@@ -1511,7 +1513,7 @@ class UnmultApp:
         self.about_version_label.grid(row=1, column=0, sticky="w", pady=(4, 0))
         tk.Label(
             body,
-            text="源码 UI 调整版",
+            text="本地透明 PNG 批处理工具",
             bg=colors["card_bg"],
             fg=colors["muted"],
             font=UI_FONTS["small"],
@@ -1941,7 +1943,7 @@ class UnmultApp:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Unmult-style black matte remover.")
+    parser = argparse.ArgumentParser(description="Transparent PNG batch processing tool.")
     parser.add_argument(
         "input",
         nargs="*",

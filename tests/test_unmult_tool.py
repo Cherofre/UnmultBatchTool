@@ -112,6 +112,13 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_window_title_uses_transparent_batch_tool_name(self):
+        app = UnmultApp()
+        try:
+            self.assertEqual(app.root.title(), "透明批处理工具")
+        finally:
+            self.destroy_app(app)
+
     def test_layout_places_export_below_preview_and_settings_in_sidebar(self):
         app = UnmultApp()
         try:
@@ -160,6 +167,7 @@ class UnmultToolTests(unittest.TestCase):
             self.assertTrue(hasattr(app, "about_update_button"))
             self.assertTrue(hasattr(app, "about_version_label"))
             self.assertIn(APP_VERSION, app.about_version_label.cget("text"))
+            self.assertEqual(app.about_title_label.cget("text"), "透明批处理工具")
         finally:
             if hasattr(app, "about_window") and app.about_window.winfo_exists():
                 app.about_window.destroy()
