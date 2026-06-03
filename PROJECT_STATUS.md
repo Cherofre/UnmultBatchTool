@@ -3,10 +3,10 @@
 Last Updated: 2026-06-03
 
 Project: UnmultBatchTool
-Phase: transparent batch tool feature branch implemented
+Phase: dark workbench feature branch implemented
 
 Current state:
-- Working branch for this round: `codex/transparent-tool-updates`.
+- Working branch for this round: `codex/dark-workbench-ui`.
 - Reconstructed editable Python source from the original PyInstaller executable.
 - Added source launcher, dependency file, README updates, and focused unittest coverage.
 - Added first interaction fixes: optional drag-and-drop via `tkinterdnd2`, debounced preview updates, preview downsampling, and a more usable export panel placement.
@@ -38,7 +38,11 @@ Current state:
 - Added pure-color edge cleanup controls: `收边`, `低透明裁切`, and `色边净化` are exposed as themed sliders and included in preview/export settings.
 - Fixed numeric value entry confirmation: slider-side number inputs now commit on Enter, FocusOut, and preview/blank-area clicks by tracking the active setting entry instead of depending only on Tk focus lookup.
 - Fixed a solid-color layout regression: the settings card now scrolls internally so switching to `纯色去除` no longer pushes the file list down to an unusable height.
-- Mixed black/solid batch processing is under design discussion. Current batch export still uses the current global processing mode for the whole batch.
+- Added dark workbench implementation plan `docs/superpowers/plans/2026-06-03-dark-workbench-ui.md` and created branch `codex/dark-workbench-ui` from `codex/transparent-tool-updates`.
+- Added per-file workbench settings: each file can store its own `UnmultSettings`, file-list rows show `[未保存]`/`[已保存]` and `[黑底]`/`[纯色]`, and selecting a saved file restores its saved settings into the draft editor.
+- Added workbench actions: `保存到当前图`, `套用到选中`, `保存并导出当前`, and `导出全部`. The file list now supports extended multi-selection.
+- Mixed black/solid batch export is implemented in source: batch export routes each file through its saved settings when available, so black-background and pure-color assets can share one list.
+- Restyled the source UI as a dark graphite workbench with orange accents, dark preview surface, dark file list, orange sliders, and orange primary actions.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -79,10 +83,15 @@ Verification evidence:
 - Release asset verification: `gh release view v1.0.0 --repo Cherofre/UnmultBatchTool` shows asset `UnmultBatchTool.exe`, size 17,977,341 bytes, SHA-256 digest `d83f6fe46eae08858b30cfc596e6553fc4072d5621f3dc85aaee736d38d88021`.
 - Solid-color edge cleanup controls checkpoint: `python -m unittest tests.test_unmult_tool` ran 50 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke confirmed title `透明批处理工具`, 8 custom sliders, Enter committing a numeric value, preview-canvas click committing a numeric value, solid-color defaults `收边=1`, `低透明裁切=12`, `色边净化=100`, and drag/drop token availability.
 - Solid-color layout fix checkpoint: regression test first failed with file list height `25`; after making the settings card internally scrollable, `python -m unittest tests.test_unmult_tool` ran 51 tests and passed; `python -m py_compile unmult_tool.py` passed; GUI smoke at `1280x800` in solid mode confirmed file list height `92`, file-list section height `152`, settings section height `311`, settings canvas height `260`, and scrollregion `0 0 323 327`.
+- Dark workbench branch baseline: on `codex/dark-workbench-ui`, `python -m unittest tests.test_unmult_tool` ran 51 tests and passed; `python -m py_compile unmult_tool.py` passed.
+- Per-file settings checkpoint: new red tests first failed for missing `file_settings` and save helpers; after implementation, `python -m unittest tests.test_unmult_tool` ran 53 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except Windows CRLF warnings.
+- Workbench actions checkpoint: red tests first showed batch export still using global settings, missing apply-selected helper, and old context-menu labels; after implementation, `python -m unittest tests.test_unmult_tool` ran 55 tests and passed, `python -m py_compile unmult_tool.py` passed, GUI smoke confirmed extended list selection and workbench buttons/menu labels, and `git diff --check` passed except Windows CRLF warnings.
+- Dark orange theme checkpoint: red test first found `UI_COLORS["app_bg"] == "#eef1f5"` instead of `#101318`; after replacing theme tokens, `python -m unittest tests.test_unmult_tool` ran 55 tests and passed, `python -m py_compile unmult_tool.py` passed, `git diff --check` passed except Windows CRLF warnings, and GUI smoke confirmed root `#101318`, accent `#ff8a3d`, preview `#050607`, file list `#20262d`, text `#f4f7fb`, and extended list selection.
+- Final dark workbench verification: `python -m unittest tests.test_unmult_tool` ran 55 tests and passed; `python -m py_compile unmult_tool.py` passed; `git diff --check` passed except Windows CRLF warnings; GUI smoke at `1280x800` in solid mode confirmed root `#101318`, accent `#ff8a3d`, preview `#050607`, file list `#20262d`, extended selection, workbench buttons, and file list height `92`.
 
 Dirty state:
-- Work is now on branch `codex/transparent-tool-updates`.
-- Branch contains local feature commits after `origin/master`; it has not been pushed.
+- Work is now on branch `codex/dark-workbench-ui`.
+- Branch contains local feature commits after `codex/transparent-tool-updates`; it has not been pushed.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:
@@ -90,7 +99,7 @@ Known risks:
 - The `v1.0.0` release executable has not been rebuilt for this branch, so it does not include the new name, context menus, pure-color mode, or logo.
 - The `v1.0.0` release executable also does not include the latest pure-color edge cleanup sliders or numeric-entry confirmation fixes.
 - The `v1.0.0` release executable also does not include the solid-color layout fix.
-- Mixed-mode batch export is not implemented yet; until accepted and built, users must run black-background and pure-color assets as separate batches.
+- The `v1.0.0` release executable also does not include the dark workbench UI, per-file settings, workbench actions, or mixed-mode batch export.
 - Pure-color removal is basic color-keying: it can remove subject areas close to the key color and does not do advanced despill or semantic matting. Strong `收边` can also eat thin details.
 - Preview processing can still be heavy for large images because image processing preview computation runs in the Tk main thread.
 - Full visual/manual review by the user is still needed because automated checks cannot judge final polish.

@@ -192,10 +192,26 @@ Decision: Keep the left file list browsable in solid-color mode by giving the se
 
 Reason: The file list is the main navigation surface. Adding pure-color edge cleanup sliders made the settings card taller and grid layout shrank the file list to about one row at the default window size.
 
-### 2026-06-03: Prefer per-file processing mode labels for mixed batches
+### 2026-06-03: Use per-file processing mode labels for mixed batches
 
-Status: proposed
+Status: active
 
 Decision: For batches that mix black-background and pure-color assets, add per-file mode labels in the file list and actions to mark selected files as `黑底` or `纯色`.
 
 Reason: A global mode is simple but cannot handle mixed batches. Automatic detection is risky for game textures, while manual per-file labels are predictable and make preview, single-file processing, and batch export share the same routing.
+
+### 2026-06-03: Treat settings panel as an explicit draft editor
+
+Status: active
+
+Decision: Parameter edits affect the preview immediately but only bind to an image after `保存到当前图`, `套用到选中`, or `保存并导出当前`.
+
+Reason: Artists may rough in settings, apply them to a batch, then fine-tune individual images. Explicit save avoids accidentally changing a file's stored settings while browsing.
+
+### 2026-06-03: Use dark graphite theme with orange accent
+
+Status: active
+
+Decision: Restyle the source UI around dark graphite surfaces and restrained orange highlights, while preserving the existing toolbar/sidebar/preview/export layout.
+
+Reason: The user's reference points to a professional game-art tool feel. The dark workbench theme also suits texture inspection better than the previous light panel style.
