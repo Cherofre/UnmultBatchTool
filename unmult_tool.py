@@ -43,6 +43,11 @@ PROCESSING_MODE_SOLID = "solid"
 PREVIEW_MAX_EDGE = 512
 PREVIEW_EMPTY_TEXT = "拖入图片或从左侧列表选择素材"
 
+
+def resource_path(relative_path: str) -> Path:
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base / relative_path
+
 UI_COLORS = {
     "app_bg": "#eef1f5",
     "header_bg": "#f8fafc",
@@ -438,6 +443,8 @@ class UnmultApp:
         self.root.title(APP_NAME)
         self.root.geometry("1280x760")
         self.root.minsize(1120, 680)
+        self.app_icon_photo = None
+        self._load_app_icon()
         self.style = ttk.Style(self.root)
         self._configure_style()
 
@@ -480,6 +487,19 @@ class UnmultApp:
 
     def run(self) -> None:
         self.root.mainloop()
+
+    def _load_app_icon(self) -> None:
+        icon_path = resource_path("assets/app-logo.png")
+        if not icon_path.exists():
+            return
+        try:
+            with Image.open(icon_path) as image:
+                icon = image.copy()
+            icon.thumbnail((256, 256), Image.Resampling.LANCZOS)
+            self.app_icon_photo = ImageTk.PhotoImage(icon)
+            self.root.iconphoto(True, self.app_icon_photo)
+        except Exception:
+            self.app_icon_photo = None
 
     def _configure_style(self) -> None:
         colors = UI_COLORS

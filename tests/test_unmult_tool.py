@@ -153,6 +153,14 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_app_loads_generated_logo_icon_when_available(self):
+        app = UnmultApp()
+        try:
+            self.assertTrue(hasattr(app, "app_icon_photo"))
+            self.assertIsNotNone(app.app_icon_photo)
+        finally:
+            self.destroy_app(app)
+
     def test_layout_places_export_below_preview_and_settings_in_sidebar(self):
         app = UnmultApp()
         try:
