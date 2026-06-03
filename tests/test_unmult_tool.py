@@ -26,6 +26,8 @@ from unmult_tool import (
 
 class UnmultToolTests(unittest.TestCase):
     def destroy_app(self, app):
+        if app.preview_job is not None:
+            app.root.after_cancel(app.preview_job)
         if app.worker_poll_job is not None:
             app.root.after_cancel(app.worker_poll_job)
         app.root.destroy()
@@ -213,6 +215,109 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(app.preview_canvas.cget("background"), UI_COLORS["preview_bg"])
             self.assertEqual(app.file_list.cget("background"), UI_COLORS["surface"])
             self.assertTrue(hasattr(app, "style"))
+        finally:
+            self.destroy_app(app)
+
+    def test_dark_workbench_text_tokens_keep_readable_contrast(self):
+        def contrast_ratio(foreground, background):
+            def channel(value):
+                value = value / 255
+                if value <= 0.03928:
+                    return value / 12.92
+                return ((value + 0.055) / 1.055) ** 2.4
+
+            def luminance(hex_color):
+                hex_color = hex_color.lstrip("#")
+                red = int(hex_color[0:2], 16)
+                green = int(hex_color[2:4], 16)
+                blue = int(hex_color[4:6], 16)
+                return (
+                    0.2126 * channel(red)
+                    + 0.7152 * channel(green)
+                    + 0.0722 * channel(blue)
+                )
+
+            first = luminance(foreground)
+            second = luminance(background)
+            light, dark = max(first, second), min(first, second)
+            return (light + 0.05) / (dark + 0.05)
+
+        self.assertGreaterEqual(contrast_ratio(UI_COLORS["text"], UI_COLORS["card_bg"]), 7)
+        self.assertGreaterEqual(contrast_ratio(UI_COLORS["muted"], UI_COLORS["card_bg"]), 4.5)
+        self.assertGreaterEqual(
+            contrast_ratio(UI_COLORS["title_text"], UI_COLORS["card_bg"]),
+            7,
+        )
+
+    def test_section_titles_use_warm_heading_and_orange_accent_rules(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertIn("1. 上传图像", app.section_title_labels)
+            title = app.section_title_labels["1. 上传图像"]
+            accent = app.section_accent_rules["1. 上传图像"]
+
+            self.assertEqual(title.cget("foreground"), UI_COLORS["title_text"])
+            self.assertEqual(title.cget("background"), UI_COLORS["card_bg"])
+            self.assertEqual(accent.cget("background"), UI_COLORS["accent"])
+        finally:
+            self.destroy_app(app)
+
+    def test_ttk_dark_control_styles_do_not_use_light_hover_or_tracks(self):
+        app = UnmultApp()
+        try:
+            button_backgrounds = [
+                value
+                for states, value in app.style.map("TButton", "background")
+                for _state in states
+            ]
+            self.assertNotIn("#eef2f6", button_backgrounds)
+            self.assertEqual(
+                app.style.lookup("TScale", "troughcolor"),
+                UI_COLORS["slider_track"],
+            )
+            self.assertEqual(
+                app.style.lookup("TCombobox", "arrowcolor"),
+                UI_COLORS["muted"],
+            )
+        finally:
+            self.destroy_app(app)
+
+    def test_dark_scrollbars_are_slim_and_arrowless(self):
+        app = UnmultApp()
+        try:
+            layout = str(app.style.layout("Vertical.TScrollbar")).lower()
+
+            self.assertIn("scrollbar_thumb", UI_COLORS)
+            self.assertNotIn("arrow", layout)
+            self.assertEqual(
+                app.style.lookup("Vertical.TScrollbar", "troughcolor"),
+                UI_COLORS["scrollbar_trough"],
+            )
+            self.assertEqual(
+                app.style.lookup("Vertical.TScrollbar", "background"),
+                UI_COLORS["scrollbar_thumb"],
+            )
+        finally:
+            self.destroy_app(app)
+
+    def test_preview_zoom_controls_use_flat_dark_square_style(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+            fills = {
+                app.zoom_out_button.itemcget(item, "fill")
+                for item in app.zoom_out_button.find_all()
+            }
+
+            self.assertEqual(
+                app.preview_zoom_panel.cget("background"),
+                UI_COLORS["preview_bg"],
+            )
+            self.assertEqual(int(app.zoom_out_button.cget("height")), 38)
+            self.assertIn(UI_COLORS["zoom_button_bg"], fills)
+            self.assertIn(UI_COLORS["accent"], fills)
         finally:
             self.destroy_app(app)
 
@@ -456,7 +561,7 @@ class UnmultToolTests(unittest.TestCase):
 
             self.assertEqual(app.preview_canvas.winfo_class(), "Canvas")
             self.assertEqual(app.preview_zoom_panel.master, app.preview_nav)
-            self.assertEqual(app.preview_zoom_panel.cget("background"), UI_COLORS["surface"])
+            self.assertEqual(app.preview_zoom_panel.cget("background"), UI_COLORS["preview_bg"])
             self.assertEqual(int(app.preview_zoom_panel.grid_info()["row"]), 0)
             self.assertLess(
                 int(app.preview_zoom_panel.grid_info()["column"]),

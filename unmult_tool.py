@@ -53,35 +53,43 @@ UI_COLORS = {
     "header_bg": "#12161b",
     "panel_bg": "#151a20",
     "card_bg": "#171c22",
-    "surface": "#20262d",
-    "surface_hover": "#2a313a",
+    "surface": "#202833",
+    "surface_hover": "#2b3541",
     "field_bg": "#11161b",
     "preview_bg": "#050607",
-    "border": "#2d3540",
-    "border_soft": "#242b34",
-    "border_strong": "#46515f",
-    "text": "#f4f7fb",
-    "muted": "#a3abb7",
-    "muted_soft": "#727b88",
+    "border": "#343d49",
+    "border_soft": "#252d36",
+    "border_strong": "#596675",
+    "text": "#f8fafc",
+    "title_text": "#fff1df",
+    "muted": "#c3cad4",
+    "muted_soft": "#909aa8",
     "accent": "#ff8a3d",
-    "accent_hover": "#ff9b57",
-    "accent_pressed": "#d96a22",
-    "accent_soft": "#3a251a",
+    "accent_hover": "#ffad70",
+    "accent_pressed": "#d9641f",
+    "accent_soft": "#432719",
     "accent_text": "#111318",
-    "slider_track": "#333b45",
+    "slider_track": "#3a4450",
     "slider_fill": "#ff8a3d",
-    "slider_handle": "#f7c19c",
-    "selection": "#3a2a20",
+    "slider_handle": "#ffe0c2",
+    "selection": "#47301f",
+    "scrollbar_trough": "#11161b",
+    "scrollbar_thumb": "#586472",
+    "scrollbar_thumb_hover": "#ff8a3d",
+    "zoom_button_bg": "#1b222b",
+    "zoom_button_hover": "#26313c",
+    "zoom_button_pressed": "#3b2719",
+    "zoom_button_border": "#3b4653",
     "status_bg": "#13171c",
     "success": "#52d18a",
 }
 
 UI_FONTS = {
-    "base": ("Segoe UI", 10),
-    "small": ("Segoe UI", 9),
-    "title": ("Segoe UI", 15, "bold"),
-    "section": ("Segoe UI", 10, "bold"),
-    "button": ("Segoe UI", 10),
+    "base": ("Microsoft YaHei UI", 10),
+    "small": ("Microsoft YaHei UI", 10),
+    "title": ("Microsoft YaHei UI", 15, "bold"),
+    "section": ("Microsoft YaHei UI", 10, "bold"),
+    "button": ("Microsoft YaHei UI", 10, "bold"),
 }
 
 
@@ -491,6 +499,8 @@ class UnmultApp:
         self.slider_value_entries: list[object] = []
         self.slider_entries_by_label: dict[str, object] = {}
         self.slider_entry_committers: dict[object, Callable[[], str]] = {}
+        self.section_title_labels: dict[str, object] = {}
+        self.section_accent_rules: dict[str, object] = {}
         self.active_setting_entry = None
         self.worker_queue: queue.Queue[tuple[str, str]] = queue.Queue()
 
@@ -575,12 +585,13 @@ class UnmultApp:
         self.style.configure(
             "Title.TLabel",
             background=colors["app_bg"],
-            foreground=colors["text"],
+            foreground=colors["title_text"],
             font=fonts["title"],
         )
         self.style.configure(
             "TButton",
             background=colors["surface"],
+            foreground=colors["text"],
             bordercolor=colors["border"],
             focusthickness=2,
             focuscolor=colors["accent"],
@@ -591,10 +602,11 @@ class UnmultApp:
         self.style.map(
             "TButton",
             background=[
-                ("pressed", colors["border"]),
-                ("active", "#eef2f6"),
+                ("pressed", colors["border_soft"]),
+                ("active", colors["surface_hover"]),
             ],
             bordercolor=[("focus", colors["accent"])],
+            foreground=[("disabled", colors["muted_soft"])],
         )
         self.style.configure(
             "Accent.TButton",
@@ -624,7 +636,7 @@ class UnmultApp:
         self.style.configure(
             "TLabelFrame.Label",
             background=colors["panel_bg"],
-            foreground=colors["text"],
+            foreground=colors["title_text"],
             font=fonts["section"],
         )
         self.style.configure(
@@ -655,7 +667,7 @@ class UnmultApp:
         self.style.configure(
             "TScale",
             background=colors["card_bg"],
-            troughcolor="#dde5ee",
+            troughcolor=colors["slider_track"],
             bordercolor=colors["border"],
             lightcolor=colors["border"],
             darkcolor=colors["border"],
@@ -665,6 +677,9 @@ class UnmultApp:
             background=colors["card_bg"],
             foreground=colors["text"],
             focuscolor=colors["accent"],
+            indicatorbackground=colors["surface"],
+            indicatorforeground=colors["accent"],
+            bordercolor=colors["border"],
         )
         self.style.map(
             "TCheckbutton",
@@ -673,17 +688,37 @@ class UnmultApp:
         )
         self.style.configure(
             "Vertical.TScrollbar",
-            background=colors["surface"],
-            troughcolor=colors["card_bg"],
-            bordercolor=colors["border_soft"],
-            arrowcolor=colors["muted"],
+            background=colors["scrollbar_thumb"],
+            troughcolor=colors["scrollbar_trough"],
+            bordercolor=colors["scrollbar_trough"],
+            lightcolor=colors["scrollbar_trough"],
+            darkcolor=colors["scrollbar_trough"],
+            arrowcolor=colors["scrollbar_thumb"],
             relief="flat",
-            width=12,
+            gripcount=0,
+            width=10,
         )
         self.style.map(
             "Vertical.TScrollbar",
-            background=[("active", colors["surface_hover"])],
-            arrowcolor=[("active", colors["text"])],
+            background=[("active", colors["scrollbar_thumb_hover"])],
+            arrowcolor=[("active", colors["scrollbar_thumb_hover"])],
+        )
+        self.style.layout(
+            "Vertical.TScrollbar",
+            [
+                (
+                    "Vertical.Scrollbar.trough",
+                    {
+                        "sticky": "ns",
+                        "children": [
+                            (
+                                "Vertical.Scrollbar.thumb",
+                                {"expand": "1", "sticky": "nswe"},
+                            )
+                        ],
+                    },
+                )
+            ],
         )
         self.style.configure("Header.TFrame", background=colors["header_bg"])
         self.style.configure("Sidebar.TFrame", background=colors["panel_bg"])
@@ -843,16 +878,31 @@ class UnmultApp:
         section.grid(row=row, column=0, sticky=sticky, pady=(0, 10))
         section.columnconfigure(0, weight=1)
 
-        tk.Label(
-            section,
+        header = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=8)
+        header.grid(row=0, column=0, sticky="ew")
+        header.columnconfigure(1, weight=1)
+
+        accent = tk.Frame(
+            header,
+            width=3,
+            height=16,
+            bg=colors["accent"],
+            bd=0,
+        )
+        accent.grid(row=0, column=0, sticky="w", padx=(0, 8))
+        accent.grid_propagate(False)
+
+        title_label = tk.Label(
+            header,
             text=title,
             bg=colors["card_bg"],
-            fg=colors["text"],
+            fg=colors["title_text"],
             font=fonts["section"],
             anchor="w",
-            padx=12,
-            pady=8,
-        ).grid(row=0, column=0, sticky="ew")
+        )
+        title_label.grid(row=0, column=1, sticky="w")
+        self.section_title_labels[title] = title_label
+        self.section_accent_rules[title] = accent
 
         body = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=0)
         body.grid(row=1, column=0, sticky="nsew", pady=(0, 12))
@@ -1152,7 +1202,7 @@ class UnmultApp:
 
         self.settings_canvas = tk.Canvas(
             viewport,
-            height=260,
+            height=248,
             bg=colors["card_bg"],
             bd=0,
             highlightthickness=0,
@@ -1393,7 +1443,7 @@ class UnmultApp:
             header,
             text="预览",
             bg=colors["preview_bg"],
-            fg=colors["text"],
+            fg=colors["title_text"],
             font=fonts["section"],
             anchor="w",
         ).grid(row=0, column=0, sticky="w")
@@ -1511,40 +1561,39 @@ class UnmultApp:
         colors = UI_COLORS
         self.preview_zoom_panel = self.tk.Frame(
             parent,
-            bg=colors["surface"],
-            highlightthickness=1,
-            highlightbackground=colors["border_soft"],
+            bg=colors["preview_bg"],
+            highlightthickness=0,
             bd=0,
-            padx=5,
-            pady=4,
+            padx=0,
+            pady=0,
         )
         self.preview_zoom_panel.grid(row=0, column=3, sticky="e")
         self.zoom_out_button = self._create_zoom_button(
             self.preview_zoom_panel,
             "-",
             lambda: self.zoom_preview(1 / 1.2),
-            width=40,
+            width=42,
         )
         self.zoom_out_button.grid(row=0, column=0, padx=(0, 6))
         self.zoom_in_button = self._create_zoom_button(
             self.preview_zoom_panel,
             "+",
             lambda: self.zoom_preview(1.2),
-            width=40,
+            width=42,
         )
         self.zoom_in_button.grid(row=0, column=1, padx=(0, 8))
         self.zoom_fit_button = self._create_zoom_button(
             self.preview_zoom_panel,
             "适配",
             self.fit_preview_to_canvas,
-            width=54,
+            width=60,
         )
         self.zoom_fit_button.grid(row=0, column=2, padx=(0, 8))
         self.zoom_actual_button = self._create_zoom_button(
             self.preview_zoom_panel,
             self.preview_zoom_text,
             self.set_preview_actual_size,
-            width=62,
+            width=68,
         )
         self.zoom_actual_button.grid(row=0, column=3)
 
@@ -1553,41 +1602,43 @@ class UnmultApp:
         canvas = self.tk.Canvas(
             parent,
             width=width,
-            height=36,
+            height=38,
             bg=parent.cget("background"),
             bd=0,
             highlightthickness=0,
             cursor="hand2",
             takefocus=True,
         )
-        state = {"bg": colors["surface"], "border": colors["border"]}
+        state = {"bg": colors["zoom_button_bg"], "border": colors["zoom_button_border"]}
 
         def label() -> str:
             return text.get() if hasattr(text, "get") else str(text)
 
         def rounded_rect(fill: str, outline: str) -> None:
-            radius = 14
+            radius = 5
+            button_width = max(width, canvas.winfo_width())
+            button_height = max(38, canvas.winfo_height())
             points = [
                 1 + radius,
                 1,
-                width - 1 - radius,
+                button_width - 1 - radius,
                 1,
-                width - 1,
+                button_width - 1,
                 1,
-                width - 1,
+                button_width - 1,
                 1 + radius,
-                width - 1,
-                35 - radius,
-                width - 1,
-                35,
-                width - 1 - radius,
-                35,
+                button_width - 1,
+                button_height - 1 - radius,
+                button_width - 1,
+                button_height - 1,
+                button_width - 1 - radius,
+                button_height - 1,
                 1 + radius,
-                35,
+                button_height - 1,
                 1,
-                35,
+                button_height - 1,
                 1,
-                35 - radius,
+                button_height - 1 - radius,
                 1,
                 1 + radius,
                 1,
@@ -1599,24 +1650,26 @@ class UnmultApp:
             canvas.delete("all")
             border = colors["accent"] if canvas.focus_get() == canvas else state["border"]
             rounded_rect(state["bg"], border)
+            current_label = label()
+            text_fill = colors["accent"] if current_label in {"-", "+"} else colors["text"]
             canvas.text_item = canvas.create_text(
-                width / 2,
-                18,
-                text=label(),
-                fill=colors["text"],
+                max(width, canvas.winfo_width()) / 2,
+                max(38, canvas.winfo_height()) / 2,
+                text=current_label,
+                fill=text_fill,
                 font=UI_FONTS["button"],
             )
 
         def activate(_event=None) -> str:
             command()
-            state["bg"] = colors["surface"]
+            state["bg"] = colors["zoom_button_bg"]
             redraw()
             return "break"
 
         canvas.bind("<Configure>", lambda _event: redraw())
-        canvas.bind("<Enter>", lambda _event: (state.update(bg=colors["surface_hover"]), redraw()))
-        canvas.bind("<Leave>", lambda _event: (state.update(bg=colors["surface"]), redraw()))
-        canvas.bind("<ButtonPress-1>", lambda _event: (state.update(bg=colors["border_soft"]), redraw(), "break")[-1])
+        canvas.bind("<Enter>", lambda _event: (state.update(bg=colors["zoom_button_hover"]), redraw()))
+        canvas.bind("<Leave>", lambda _event: (state.update(bg=colors["zoom_button_bg"]), redraw()))
+        canvas.bind("<ButtonPress-1>", lambda _event: (state.update(bg=colors["zoom_button_pressed"]), redraw(), "break")[-1])
         canvas.bind("<ButtonRelease-1>", activate)
         canvas.bind("<Return>", activate)
         canvas.bind("<space>", activate)
@@ -2213,7 +2266,7 @@ class UnmultApp:
             body,
             text=APP_NAME,
             bg=colors["card_bg"],
-            fg=colors["text"],
+            fg=colors["title_text"],
             font=UI_FONTS["section"],
         )
         self.about_title_label.grid(row=0, column=0, sticky="w")
