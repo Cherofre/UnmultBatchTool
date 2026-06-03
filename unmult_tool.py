@@ -57,6 +57,7 @@ UI_COLORS = {
     "surface_hover": "#2b3541",
     "field_bg": "#11161b",
     "preview_bg": "#050607",
+    "preview_stage_bg": "#0c1117",
     "border": "#343d49",
     "border_soft": "#252d36",
     "border_strong": "#596675",
@@ -838,32 +839,75 @@ class UnmultApp:
 
     def _build_ui(self) -> None:
         root = self.root
+        tk = self.tk
+        colors = UI_COLORS
 
         root.columnconfigure(0, weight=1)
         root.rowconfigure(1, weight=1)
 
         self._build_toolbar(root)
 
-        content = self.ttk.Frame(root, style="TFrame")
-        content.grid(row=1, column=0, sticky="nsew", padx=12, pady=(12, 10))
-        content.columnconfigure(1, weight=1)
+        content = tk.Frame(root, bg=colors["app_bg"], bd=0, highlightthickness=0)
+        content.grid(row=1, column=0, sticky="nsew", padx=12, pady=(6, 10))
+        content.columnconfigure(0, weight=1)
         content.rowconfigure(0, weight=1)
+        self.content = content
 
-        side = self.ttk.Frame(content, style="Sidebar.TFrame", padding=10, width=390)
-        side.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
-        side.grid_propagate(False)
+        main_pane = tk.PanedWindow(
+            content,
+            orient="horizontal",
+            bg=colors["app_bg"],
+            bd=0,
+            sashwidth=9,
+            sashpad=0,
+            sashrelief="flat",
+            showhandle=False,
+            handlesize=18,
+            handlepad=260,
+            opaqueresize=True,
+        )
+        main_pane.grid(row=0, column=0, sticky="nsew")
+        self.main_pane = main_pane
+
+        side = self.ttk.Frame(main_pane, style="Sidebar.TFrame", padding=10, width=420)
         side.columnconfigure(0, weight=1)
         side.rowconfigure(0, weight=1)
         self.sidebar = side
 
-        self._build_file_list_section(side, row=0)
-        self._build_settings_section(side, row=1)
+        sidebar_split = tk.PanedWindow(
+            side,
+            orient="vertical",
+            bg=colors["app_bg"],
+            bd=0,
+            sashwidth=9,
+            sashpad=0,
+            sashrelief="flat",
+            showhandle=False,
+            handlesize=18,
+            handlepad=130,
+            opaqueresize=True,
+        )
+        sidebar_split.grid(row=0, column=0, sticky="nsew")
+        self.sidebar_split = sidebar_split
 
-        right = self.ttk.Frame(content, style="TFrame")
-        right.grid(row=0, column=1, sticky="nsew")
+        self.file_list_pane = tk.Frame(sidebar_split, bg=colors["app_bg"], bd=0, highlightthickness=0)
+        self.file_list_pane.columnconfigure(0, weight=1)
+        self.file_list_pane.rowconfigure(0, weight=1)
+        self.settings_pane = tk.Frame(sidebar_split, bg=colors["app_bg"], bd=0, highlightthickness=0)
+        self.settings_pane.columnconfigure(0, weight=1)
+        self.settings_pane.rowconfigure(0, weight=1)
+        sidebar_split.add(self.file_list_pane, minsize=150, height=230, stretch="never")
+        sidebar_split.add(self.settings_pane, minsize=260, stretch="always")
+
+        self._build_file_list_section(self.file_list_pane, row=0)
+        self._build_settings_section(self.settings_pane, row=0)
+
+        right = self.ttk.Frame(main_pane, style="TFrame")
         right.columnconfigure(0, weight=1)
         right.rowconfigure(0, weight=1)
         self.preview_column = right
+        main_pane.add(side, minsize=350, width=420, stretch="never")
+        main_pane.add(right, minsize=620, stretch="always")
 
         self._build_preview_area(right, row=0)
         self._build_export_section(right, row=1)
@@ -878,25 +922,32 @@ class UnmultApp:
             highlightthickness=0,
             bd=0,
             padx=12,
-            pady=8,
-        )
-        self._install_rounded_background(
-            toolbar,
-            fill=colors["card_bg"],
-            outline=colors["border_soft"],
-            radius=UI_RADII["panel"],
-            parent_bg=colors["app_bg"],
+            pady=5,
         )
         toolbar.grid(row=0, column=0, sticky="ew")
         toolbar.columnconfigure(8, weight=1)
         self.toolbar = toolbar
 
-        self._create_button(toolbar, "添加文件", self.add_files, width=98).grid(
+        self.add_files_button = self._create_button(
+            toolbar,
+            "添加文件",
+            self.add_files,
+            width=98,
+            height=34,
+        )
+        self.add_files_button.grid(
             row=0,
             column=0,
             padx=(0, 8),
         )
-        self._create_button(toolbar, "添加文件夹", self.add_folder, width=112).grid(
+        self.add_folder_button = self._create_button(
+            toolbar,
+            "添加文件夹",
+            self.add_folder,
+            width=112,
+            height=34,
+        )
+        self.add_folder_button.grid(
             row=0,
             column=1,
             padx=(0, 8),
@@ -908,7 +959,14 @@ class UnmultApp:
         )
         self.recursive_checkbutton.grid(row=0, column=2, sticky="w", padx=(0, 12))
         self._toolbar_separator(toolbar).grid(row=0, column=3, sticky="ns", padx=(4, 12))
-        self._create_button(toolbar, "重置参数", self.reset_settings, width=98).grid(
+        self.reset_settings_button = self._create_button(
+            toolbar,
+            "重置参数",
+            self.reset_settings,
+            width=98,
+            height=34,
+        )
+        self.reset_settings_button.grid(
             row=0,
             column=4,
             padx=(0, 8),
@@ -918,14 +976,29 @@ class UnmultApp:
             "打开输出文件夹",
             self.open_output_dir,
             width=130,
+            height=34,
         )
         self.open_output_dir_button.grid(row=0, column=5, padx=(0, 8))
-        self._create_button(toolbar, "使用说明", self.show_help, width=98).grid(
+        self.help_button = self._create_button(
+            toolbar,
+            "使用说明",
+            self.show_help,
+            width=98,
+            height=34,
+        )
+        self.help_button.grid(
             row=0,
             column=9,
             padx=(0, 8),
         )
-        self._create_button(toolbar, "关于", self.show_about, width=70).grid(
+        self.about_button = self._create_button(
+            toolbar,
+            "关于",
+            self.show_about,
+            width=70,
+            height=34,
+        )
+        self.about_button.grid(
             row=0,
             column=10,
         )
@@ -1512,7 +1585,8 @@ class UnmultApp:
         ttk = self.ttk
         tk = self.tk
         colors = UI_COLORS
-        self.settings_section, viewport = self._create_section(parent, "2. 调整参数", row)
+        self.settings_section, viewport = self._create_section(parent, "2. 调整参数", row, sticky="nsew")
+        self.settings_section.rowconfigure(1, weight=1)
         self.settings_viewport = viewport
         viewport.rowconfigure(1, weight=1)
         viewport.columnconfigure(0, weight=1)
@@ -1809,7 +1883,7 @@ class UnmultApp:
         )
         self._install_rounded_background(
             main,
-            fill=colors["preview_bg"],
+            fill=colors["card_bg"],
             outline=colors["border"],
             radius=UI_RADII["panel"],
             parent_bg=colors["app_bg"],
@@ -1819,24 +1893,24 @@ class UnmultApp:
         main.rowconfigure(1, weight=1)
         self.preview_frame = main
 
-        header = tk.Frame(main, bg=colors["preview_bg"])
+        header = tk.Frame(main, bg=colors["card_bg"])
         header.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         header.columnconfigure(1, weight=1)
         tk.Label(
             header,
             text="预览",
-            bg=colors["preview_bg"],
+            bg=colors["card_bg"],
             fg=colors["title_text"],
             font=fonts["section"],
             anchor="w",
         ).grid(row=0, column=0, sticky="w")
 
-        controls = tk.Frame(header, bg=colors["preview_bg"])
+        controls = tk.Frame(header, bg=colors["card_bg"])
         controls.grid(row=0, column=1, sticky="e")
         tk.Label(
             controls,
             text="预览背景:",
-            bg=colors["preview_bg"],
+            bg=colors["card_bg"],
             fg=colors["muted"],
             font=fonts["small"],
         ).grid(row=0, column=0, padx=(0, 6))
@@ -1844,8 +1918,27 @@ class UnmultApp:
         self._add_preview_bg_option(controls, "黑色", "black", 2)
         self._add_preview_bg_option(controls, "白色", "white", 3)
 
-        self.preview_surface = tk.Frame(main, bg=colors["preview_bg"], bd=0)
-        self.preview_surface.grid(row=1, column=0, sticky="nsew")
+        self.preview_stage = tk.Frame(
+            main,
+            bg=colors["card_bg"],
+            bd=0,
+            highlightthickness=0,
+            padx=12,
+            pady=12,
+        )
+        self._install_rounded_background(
+            self.preview_stage,
+            fill=colors["preview_stage_bg"],
+            outline=colors["border_soft"],
+            radius=UI_RADII["panel"],
+            parent_bg=colors["card_bg"],
+        )
+        self.preview_stage.grid(row=1, column=0, sticky="nsew")
+        self.preview_stage.rowconfigure(0, weight=1)
+        self.preview_stage.columnconfigure(0, weight=1)
+
+        self.preview_surface = tk.Frame(self.preview_stage, bg=colors["preview_bg"], bd=0)
+        self.preview_surface.grid(row=0, column=0, sticky="nsew")
         self.preview_surface.rowconfigure(0, weight=1)
         self.preview_surface.columnconfigure(0, weight=1)
 
@@ -1882,7 +1975,7 @@ class UnmultApp:
         self.preview_canvas.bind("<Control-Button-1>", self._show_preview_context_menu)
         self._build_preview_context_menu()
 
-        nav = tk.Frame(main, bg=colors["preview_bg"])
+        nav = tk.Frame(main, bg=colors["card_bg"])
         nav.grid(row=2, column=0, sticky="ew", pady=(10, 0))
         nav.columnconfigure(2, weight=1)
         self.preview_nav = nav
@@ -1899,7 +1992,7 @@ class UnmultApp:
         tk.Label(
             nav,
             textvariable=self.preview_position,
-            bg=colors["preview_bg"],
+            bg=colors["card_bg"],
             fg=colors["muted"],
             font=fonts["small"],
             anchor="center",
@@ -1931,7 +2024,7 @@ class UnmultApp:
         colors = UI_COLORS
         self.preview_zoom_panel = self.tk.Frame(
             parent,
-            bg=colors["preview_bg"],
+            bg=colors["card_bg"],
             highlightthickness=0,
             bd=0,
             padx=0,
@@ -1973,7 +2066,7 @@ class UnmultApp:
             parent,
             width=width,
             height=38,
-            bg=self._visual_background(parent, colors["preview_bg"]),
+            bg=self._visual_background(parent, colors["card_bg"]),
             bd=0,
             highlightthickness=0,
             cursor="hand2",
@@ -2770,12 +2863,19 @@ class UnmultApp:
         widgets = [
             self.root,
             self.toolbar,
+            self.content,
+            self.main_pane,
             self.sidebar,
+            self.sidebar_split,
+            self.file_list_pane,
             self.file_list_section,
             self.file_list,
+            self.settings_pane,
             self.settings_section,
             self.preview_column,
             self.preview_frame,
+            self.preview_stage,
+            self.preview_surface,
             self.preview_label,
             self.export_section,
             self.toast_panel,

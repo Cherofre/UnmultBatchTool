@@ -317,7 +317,7 @@ class UnmultToolTests(unittest.TestCase):
 
             self.assertEqual(
                 app.preview_zoom_panel.cget("background"),
-                UI_COLORS["preview_bg"],
+                UI_COLORS["card_bg"],
             )
             self.assertEqual(int(app.zoom_out_button.cget("height")), 38)
             self.assertIn(UI_COLORS["zoom_button_bg"], fills)
@@ -426,8 +426,8 @@ class UnmultToolTests(unittest.TestCase):
             self.assertFalse(hasattr(app, "import_section"))
             self.assertFalse(hasattr(app, "drop_zone"))
             self.assertFalse(hasattr(app, "drop_zone_label"))
-            self.assertEqual(app.file_list_section.grid_info()["row"], 0)
-            self.assertEqual(app.settings_section.grid_info()["row"], 1)
+            self.assertEqual(app.file_list_section.master, app.file_list_pane)
+            self.assertEqual(app.settings_section.master, app.settings_pane)
         finally:
             self.destroy_app(app)
 
@@ -498,12 +498,63 @@ class UnmultToolTests(unittest.TestCase):
             app.root.update_idletasks()
             preview_row = int(app.preview_frame.grid_info()["row"])
             export_row = int(app.export_section.grid_info()["row"])
-            list_row = int(app.file_list_section.grid_info()["row"])
-            settings_row = int(app.settings_section.grid_info()["row"])
 
             self.assertLess(preview_row, export_row)
-            self.assertLess(list_row, settings_row)
             self.assertEqual(app.export_section.master, app.preview_column)
+            self.assertEqual(app.file_list_section.master, app.file_list_pane)
+            self.assertEqual(app.settings_section.master, app.settings_pane)
+        finally:
+            self.destroy_app(app)
+
+    def test_main_layout_uses_resizable_panes_with_more_room_for_settings(self):
+        app = UnmultApp()
+        try:
+            app.root.geometry("1120x680")
+            app.root.update()
+            initial_file_height = app.file_list_section.winfo_height()
+            initial_settings_height = app.settings_section.winfo_height()
+
+            self.assertEqual(app.main_pane.cget("orient"), "horizontal")
+            self.assertEqual(app.sidebar_split.cget("orient"), "vertical")
+            self.assertGreaterEqual(int(app.main_pane.cget("sashwidth")), 8)
+            self.assertGreaterEqual(int(app.sidebar_split.cget("sashwidth")), 8)
+            self.assertEqual(int(app.main_pane.cget("showhandle")), 0)
+            self.assertEqual(int(app.sidebar_split.cget("showhandle")), 0)
+            self.assertGreaterEqual(initial_settings_height, initial_file_height)
+
+            app.root.geometry("1120x860")
+            app.root.update()
+            file_growth = app.file_list_section.winfo_height() - initial_file_height
+            settings_growth = app.settings_section.winfo_height() - initial_settings_height
+
+            self.assertGreater(settings_growth, 40)
+            self.assertGreater(settings_growth, file_growth)
+        finally:
+            self.destroy_app(app)
+
+    def test_toolbar_is_lightweight_command_rail(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertFalse(hasattr(app.toolbar, "corner_radius"))
+            self.assertLessEqual(int(app.toolbar.cget("pady")), 6)
+            self.assertEqual(int(app.add_files_button.cget("height")), 34)
+            self.assertEqual(int(app.open_output_dir_button.cget("height")), 34)
+        finally:
+            self.destroy_app(app)
+
+    def test_preview_canvas_sits_inside_stage_well(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.preview_stage.master, app.preview_frame)
+            self.assertEqual(app.preview_surface.master, app.preview_stage)
+            self.assertEqual(app.preview_canvas.master, app.preview_surface)
+            self.assertEqual(app.preview_stage.visual_bg, UI_COLORS["preview_stage_bg"])
+            self.assertGreaterEqual(int(app.preview_stage.cget("padx")), 10)
+            self.assertGreaterEqual(app.preview_stage.corner_radius, UI_RADII["panel"])
         finally:
             self.destroy_app(app)
 
@@ -520,7 +571,7 @@ class UnmultToolTests(unittest.TestCase):
     def test_settings_mode_sticks_to_top_and_save_actions_live_in_header(self):
         app = UnmultApp()
         try:
-            app.root.update_idletasks()
+            app.root.update()
 
             settings_header = app.section_headers["2. 调整参数"]
             settings_actions = app.settings_header_actions
@@ -741,7 +792,7 @@ class UnmultToolTests(unittest.TestCase):
 
             self.assertEqual(app.preview_canvas.winfo_class(), "Canvas")
             self.assertEqual(app.preview_zoom_panel.master, app.preview_nav)
-            self.assertEqual(app.preview_zoom_panel.cget("background"), UI_COLORS["preview_bg"])
+            self.assertEqual(app.preview_zoom_panel.cget("background"), UI_COLORS["card_bg"])
             self.assertEqual(int(app.preview_zoom_panel.grid_info()["row"]), 0)
             self.assertLess(
                 int(app.preview_zoom_panel.grid_info()["column"]),
