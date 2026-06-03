@@ -877,7 +877,7 @@ class UnmultApp:
         sidebar_split = tk.PanedWindow(
             side,
             orient="vertical",
-            bg=colors["app_bg"],
+            bg=colors["panel_bg"],
             bd=0,
             sashwidth=9,
             sashpad=0,
@@ -890,10 +890,10 @@ class UnmultApp:
         sidebar_split.grid(row=0, column=0, sticky="nsew")
         self.sidebar_split = sidebar_split
 
-        self.file_list_pane = tk.Frame(sidebar_split, bg=colors["app_bg"], bd=0, highlightthickness=0)
+        self.file_list_pane = tk.Frame(sidebar_split, bg=colors["panel_bg"], bd=0, highlightthickness=0)
         self.file_list_pane.columnconfigure(0, weight=1)
         self.file_list_pane.rowconfigure(0, weight=1)
-        self.settings_pane = tk.Frame(sidebar_split, bg=colors["app_bg"], bd=0, highlightthickness=0)
+        self.settings_pane = tk.Frame(sidebar_split, bg=colors["panel_bg"], bd=0, highlightthickness=0)
         self.settings_pane.columnconfigure(0, weight=1)
         self.settings_pane.rowconfigure(0, weight=1)
         sidebar_split.add(self.file_list_pane, minsize=150, height=230, stretch="never")

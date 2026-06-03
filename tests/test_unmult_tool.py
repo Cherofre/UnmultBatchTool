@@ -532,6 +532,20 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_sidebar_splitter_and_section_corners_blend_with_sidebar(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+
+            self.assertEqual(app.sidebar_split.cget("background"), UI_COLORS["panel_bg"])
+            self.assertEqual(app.file_list_pane.cget("background"), UI_COLORS["panel_bg"])
+            self.assertEqual(app.settings_pane.cget("background"), UI_COLORS["panel_bg"])
+            self.assertEqual(app.file_list_section.cget("background"), UI_COLORS["panel_bg"])
+            self.assertEqual(app.settings_section.cget("background"), UI_COLORS["panel_bg"])
+            self.assertNotEqual(app.sidebar_split.cget("background"), UI_COLORS["app_bg"])
+        finally:
+            self.destroy_app(app)
+
     def test_toolbar_is_lightweight_command_rail(self):
         app = UnmultApp()
         try:
