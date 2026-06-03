@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Sequence
 from urllib.parse import unquote, urlparse
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageFilter, ImageTk
 
 
 APP_VERSION = "1.0.0"
@@ -191,6 +191,9 @@ class UnmultSettings:
     key_color: str = "#00ff00"
     color_tolerance: int = 24
     color_softness: int = 32
+    edge_contract: int = 1
+    alpha_cutoff: int = 12
+    fringe_cleanup: int = 100
 
 
 def _clamp(value: float, low: float, high: float) -> float:
@@ -273,6 +276,7 @@ def remove_solid_color_background(
     key_r, key_g, key_b = parse_hex_color(settings.key_color)
     tolerance = _clamp(settings.color_tolerance, 0, 255)
     softness = _clamp(settings.color_softness, 0, 255)
+    fringe_cleanup = _clamp(settings.fringe_cleanup, 0, 100) / 100
 
     for y in range(height):
         for x in range(width):
@@ -290,13 +294,24 @@ def remove_solid_color_background(
             if alpha <= 0:
                 out_pixels[x, y] = (0, 0, 0, 0)
             else:
-                if alpha_float < 0.999:
+                if alpha_float < 0.999 and fringe_cleanup > 0:
                     inverse_alpha = 1 / max(alpha_float, 0.001)
-                    r = int(round(_clamp((r - key_r * (1 - alpha_float)) * inverse_alpha, 0, 255)))
-                    g = int(round(_clamp((g - key_g * (1 - alpha_float)) * inverse_alpha, 0, 255)))
-                    b = int(round(_clamp((b - key_b * (1 - alpha_float)) * inverse_alpha, 0, 255)))
+                    clean_r = _clamp((r - key_r * (1 - alpha_float)) * inverse_alpha, 0, 255)
+                    clean_g = _clamp((g - key_g * (1 - alpha_float)) * inverse_alpha, 0, 255)
+                    clean_b = _clamp((b - key_b * (1 - alpha_float)) * inverse_alpha, 0, 255)
+                    r = int(round(r + (clean_r - r) * fringe_cleanup))
+                    g = int(round(g + (clean_g - g) * fringe_cleanup))
+                    b = int(round(b + (clean_b - b) * fringe_cleanup))
                 out_pixels[x, y] = (r, g, b, alpha)
 
+    alpha = output.getchannel("A")
+    alpha_cutoff = int(round(_clamp(settings.alpha_cutoff, 0, 255)))
+    if alpha_cutoff > 0:
+        alpha = alpha.point(lambda value: 0 if value <= alpha_cutoff else value)
+    edge_contract = int(round(_clamp(settings.edge_contract, 0, 8)))
+    for _ in range(edge_contract):
+        alpha = alpha.filter(ImageFilter.MinFilter(3))
+    output.putalpha(alpha)
     return output
 
 
@@ -471,6 +486,10 @@ class UnmultApp:
         self.about_version_label = None
         self.is_processing = False
         self.slider_canvases: list[object] = []
+        self.slider_value_entries: list[object] = []
+        self.slider_entries_by_label: dict[str, object] = {}
+        self.slider_entry_committers: dict[object, Callable[[], str]] = {}
+        self.active_setting_entry = None
         self.worker_queue: queue.Queue[tuple[str, str]] = queue.Queue()
 
         self.black_point = tk.IntVar(value=0)
@@ -481,6 +500,9 @@ class UnmultApp:
         self.key_color = tk.StringVar(value="#00ff00")
         self.color_tolerance = tk.IntVar(value=24)
         self.color_softness = tk.IntVar(value=32)
+        self.edge_contract = tk.IntVar(value=1)
+        self.alpha_cutoff = tk.IntVar(value=12)
+        self.fringe_cleanup = tk.IntVar(value=100)
         self.preview_zoom = tk.DoubleVar(value=1.0)
         self.preview_zoom_text = tk.StringVar(value="100%")
         self.preview_fit_mode = True
@@ -497,6 +519,7 @@ class UnmultApp:
         self.status = tk.StringVar(value="请选择图片或文件夹。")
 
         self._build_ui()
+        self.root.bind_all("<ButtonPress-1>", self._commit_setting_entry_on_click, add="+")
         self._enable_drag_and_drop()
         self._poll_worker_queue()
 
@@ -1191,6 +1214,30 @@ class UnmultApp:
             255,
             3,
         )
+        self._add_slider(
+            self.solid_settings_frame,
+            "收边",
+            self.edge_contract,
+            0,
+            3,
+            4,
+        )
+        self._add_slider(
+            self.solid_settings_frame,
+            "低透明裁切",
+            self.alpha_cutoff,
+            0,
+            64,
+            5,
+        )
+        self._add_slider(
+            self.solid_settings_frame,
+            "色边净化",
+            self.fringe_cleanup,
+            0,
+            100,
+            6,
+        )
         self._sync_processing_mode_controls()
 
     def _build_file_list_section(self, parent, row: int) -> None:
@@ -1563,6 +1610,26 @@ class UnmultApp:
         self.key_color.set(color)
         self.schedule_preview_update()
 
+    def _active_setting_value_entry(self):
+        focused = self.root.focus_get()
+        if focused in self.slider_entry_committers:
+            self.active_setting_entry = focused
+            return focused
+        if self.active_setting_entry in self.slider_entry_committers:
+            return self.active_setting_entry
+        return None
+
+    def _commit_active_setting_entry(self) -> None:
+        entry = self._active_setting_value_entry()
+        committer = self.slider_entry_committers.get(entry)
+        if committer is not None:
+            committer()
+
+    def _commit_setting_entry_on_click(self, event) -> None:
+        entry = self._active_setting_value_entry()
+        if entry is not None and event.widget is not entry:
+            self._commit_active_setting_entry()
+
     def _build_file_list_context_menu(self) -> None:
         self.file_list_context_menu = self.tk.Menu(self.root, tearoff=False)
         self.file_list_context_menu.add_command(
@@ -1716,6 +1783,8 @@ class UnmultApp:
         return "break"
 
     def _begin_preview_pan(self, event) -> str:
+        self._commit_active_setting_entry()
+        self.preview_canvas.focus_set()
         self.preview_pan_start = (event.x, event.y)
         self.preview_pan_origin = self.preview_pan
         self.preview_canvas.configure(cursor="fleur")
@@ -1851,7 +1920,11 @@ class UnmultApp:
             value_text.set(formatted_value())
             draw_slider()
 
+        def remember_entry(_event=None) -> None:
+            self.active_setting_entry = value_entry
+
         def commit_entry(_event=None) -> str:
+            remember_entry()
             raw_value = value_text.get().strip()
             try:
                 parsed = float(raw_value)
@@ -1870,6 +1943,11 @@ class UnmultApp:
             return "break"
 
         variable.trace_add("write", refresh_entry)
+        self.slider_value_entries.append(value_entry)
+        self.slider_entries_by_label[label] = value_entry
+        self.slider_entry_committers[value_entry] = commit_entry
+        value_entry.bind("<FocusIn>", remember_entry)
+        value_entry.bind("<ButtonPress-1>", remember_entry)
         value_entry.bind("<Return>", commit_entry)
         value_entry.bind("<FocusOut>", commit_entry)
 
@@ -1990,6 +2068,12 @@ class UnmultApp:
         self.white_point.set(255)
         self.gamma.set(1.0)
         self.mode.set("max")
+        self.key_color.set("#00ff00")
+        self.color_tolerance.set(24)
+        self.color_softness.set(32)
+        self.edge_contract.set(1)
+        self.alpha_cutoff.set(12)
+        self.fringe_cleanup.set(100)
         self.preview_bg.set("checker")
         self.premultiplied_output.set(False)
         self.schedule_preview_update()
@@ -2154,6 +2238,9 @@ class UnmultApp:
             key_color=self.key_color.get(),
             color_tolerance=self.color_tolerance.get(),
             color_softness=self.color_softness.get(),
+            edge_contract=self.edge_contract.get(),
+            alpha_cutoff=self.alpha_cutoff.get(),
+            fringe_cleanup=self.fringe_cleanup.get(),
         )
 
     def add_files(self) -> None:

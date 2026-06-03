@@ -115,6 +115,8 @@ class UnmultToolTests(unittest.TestCase):
             key_color="#00ff00",
             color_tolerance=8,
             color_softness=0,
+            edge_contract=0,
+            alpha_cutoff=0,
         )
 
         output = unmult_tool.process_image(image, settings)
@@ -129,6 +131,8 @@ class UnmultToolTests(unittest.TestCase):
             key_color="#00ff00",
             color_tolerance=10,
             color_softness=30,
+            edge_contract=0,
+            alpha_cutoff=0,
         )
 
         output = unmult_tool.process_image(image, settings)
@@ -146,6 +150,8 @@ class UnmultToolTests(unittest.TestCase):
             key_color="#00ff00",
             color_tolerance=24,
             color_softness=32,
+            edge_contract=0,
+            alpha_cutoff=0,
         )
 
         output = unmult_tool.process_image(image, settings)
@@ -156,6 +162,46 @@ class UnmultToolTests(unittest.TestCase):
         self.assertLess(g, 180)
         self.assertGreaterEqual(r, 20)
         self.assertGreaterEqual(b, 20)
+
+    def test_process_image_cuts_low_alpha_solid_color_edges(self):
+        image = Image.new("RGBA", (2, 1))
+        image.putpixel((0, 0), (0, 235, 0, 255))
+        image.putpixel((1, 0), (255, 0, 0, 255))
+        settings = UnmultSettings(
+            processing_mode="solid",
+            key_color="#00ff00",
+            color_tolerance=10,
+            color_softness=80,
+            edge_contract=0,
+            alpha_cutoff=96,
+        )
+
+        output = unmult_tool.process_image(image, settings)
+
+        self.assertEqual(output.getpixel((0, 0))[3], 0)
+        self.assertEqual(output.getpixel((1, 0))[3], 255)
+
+    def test_process_image_contracts_solid_color_alpha_edge(self):
+        image = Image.new("RGBA", (5, 1))
+        image.putpixel((0, 0), (0, 255, 0, 255))
+        image.putpixel((1, 0), (255, 0, 0, 255))
+        image.putpixel((2, 0), (255, 0, 0, 255))
+        image.putpixel((3, 0), (255, 0, 0, 255))
+        image.putpixel((4, 0), (0, 255, 0, 255))
+        settings = UnmultSettings(
+            processing_mode="solid",
+            key_color="#00ff00",
+            color_tolerance=8,
+            color_softness=0,
+            edge_contract=1,
+            alpha_cutoff=0,
+        )
+
+        output = unmult_tool.process_image(image, settings)
+
+        self.assertEqual(output.getpixel((1, 0))[3], 0)
+        self.assertEqual(output.getpixel((2, 0))[3], 255)
+        self.assertEqual(output.getpixel((3, 0))[3], 0)
 
     def test_app_uses_central_light_palette_for_root_background(self):
         app = UnmultApp()
@@ -251,7 +297,7 @@ class UnmultToolTests(unittest.TestCase):
         try:
             app.root.update_idletasks()
 
-            self.assertEqual(len(app.slider_canvases), 5)
+            self.assertEqual(len(app.slider_canvases), 8)
             fills = {
                 app.slider_canvases[0].itemcget(item, "fill")
                 for item in app.slider_canvases[0].find_all()
@@ -282,6 +328,9 @@ class UnmultToolTests(unittest.TestCase):
             app.key_color.set("#0000ff")
             app.color_tolerance.set(18)
             app.color_softness.set(44)
+            app.edge_contract.set(2)
+            app.alpha_cutoff.set(20)
+            app.fringe_cleanup.set(75)
 
             settings = app.settings()
 
@@ -289,6 +338,9 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(settings.key_color, "#0000ff")
             self.assertEqual(settings.color_tolerance, 18)
             self.assertEqual(settings.color_softness, 44)
+            self.assertEqual(settings.edge_contract, 2)
+            self.assertEqual(settings.alpha_cutoff, 20)
+            self.assertEqual(settings.fringe_cleanup, 75)
         finally:
             self.destroy_app(app)
 
@@ -302,6 +354,46 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(settings.key_color, "#00ff00")
             self.assertEqual(settings.color_tolerance, 24)
             self.assertEqual(settings.color_softness, 32)
+            self.assertEqual(settings.edge_contract, 1)
+            self.assertEqual(settings.alpha_cutoff, 12)
+            self.assertEqual(settings.fringe_cleanup, 100)
+        finally:
+            self.destroy_app(app)
+
+    def test_slider_entry_return_commits_value(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+            entry = app.slider_entries_by_label["黑场"]
+            entry.focus_force()
+            app.root.update()
+            entry.delete(0, app.tk.END)
+            entry.insert(0, "42")
+            app.root.update()
+
+            entry.event_generate("<Return>")
+            app.root.update()
+
+            self.assertEqual(app.black_point.get(), 42)
+        finally:
+            self.destroy_app(app)
+
+    def test_clicking_blank_preview_commits_focused_slider_entry(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+            entry = app.slider_entries_by_label["黑场"]
+            entry.event_generate("<FocusIn>")
+            app.root.update()
+            entry.delete(0, app.tk.END)
+            entry.insert(0, "37")
+            app.root.update()
+
+            app.preview_canvas.event_generate("<ButtonPress-1>", x=8, y=8)
+            app.preview_canvas.event_generate("<ButtonRelease-1>", x=8, y=8)
+            app.root.update()
+
+            self.assertEqual(app.black_point.get(), 37)
         finally:
             self.destroy_app(app)
 
