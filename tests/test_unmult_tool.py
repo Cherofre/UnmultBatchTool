@@ -1,4 +1,5 @@
 import unittest
+import time
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +30,8 @@ class UnmultToolTests(unittest.TestCase):
     def destroy_app(self, app):
         if app.preview_job is not None:
             app.root.after_cancel(app.preview_job)
+        if getattr(app, "toast_after_job", None) is not None:
+            app.root.after_cancel(app.toast_after_job)
         if app.worker_poll_job is not None:
             app.root.after_cancel(app.worker_poll_job)
         app.root.destroy()
@@ -331,8 +334,87 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(app.export_section.corner_radius, UI_RADII["panel"])
             self.assertEqual(app.preview_frame.corner_radius, UI_RADII["panel"])
             self.assertEqual(app.file_list_shell.corner_radius, UI_RADII["input"])
-            self.assertEqual(app.status_bar_shell.corner_radius, UI_RADII["input"])
+            self.assertEqual(app.toast_panel.corner_radius, UI_RADII["input"])
             self.assertGreaterEqual(len(app.rounded_backgrounds), 5)
+        finally:
+            self.destroy_app(app)
+
+    def test_bottom_status_bar_is_replaced_by_dismissible_toast(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertFalse(hasattr(app, "status_bar"))
+            self.assertFalse(hasattr(app, "status_bar_shell"))
+            self.assertTrue(hasattr(app, "toast_panel"))
+            self.assertTrue(hasattr(app, "toast_close_button"))
+
+            app.show_toast("已载入 1 张图片。", duration=200)
+            app.root.update_idletasks()
+            self.assertEqual(app.toast_message_label.cget("text"), "已载入 1 张图片。")
+            self.assertTrue(app.toast_visible)
+            self.assertIsNotNone(app.toast_after_job)
+
+            app.hide_toast()
+            app.root.update_idletasks()
+            self.assertFalse(app.toast_visible)
+            self.assertIsNone(app.toast_after_job)
+        finally:
+            self.destroy_app(app)
+
+    def test_status_string_updates_show_toast(self):
+        app = UnmultApp()
+        try:
+            app.status.set("参数已重置。")
+            app.root.update_idletasks()
+
+            self.assertEqual(app.toast_message_label.cget("text"), "参数已重置。")
+            self.assertTrue(app.toast_visible)
+        finally:
+            self.destroy_app(app)
+
+    def test_toast_constrains_long_status_messages_to_window(self):
+        app = UnmultApp()
+        try:
+            app.root.geometry("1120x680")
+            app.root.update_idletasks()
+            long_message = "已打开输出文件夹：" + "D:\\" + ("very_long_folder_name\\" * 80)
+
+            app.show_toast(long_message, duration=0)
+            app.root.update_idletasks()
+
+            root_right = app.root.winfo_rootx() + app.root.winfo_width()
+            toast_right = app.toast_panel.winfo_rootx() + app.toast_panel.winfo_width()
+            self.assertLessEqual(toast_right, root_right - 8)
+        finally:
+            self.destroy_app(app)
+
+    def test_toast_auto_dismisses_after_duration(self):
+        app = UnmultApp()
+        try:
+            app.show_toast("短提示", duration=20)
+            deadline = time.time() + 1
+            while app.toast_visible and time.time() < deadline:
+                app.root.update()
+                time.sleep(0.01)
+
+            self.assertFalse(app.toast_visible)
+            self.assertIsNone(app.toast_after_job)
+        finally:
+            self.destroy_app(app)
+
+    def test_show_toast_replaces_existing_dismiss_timer(self):
+        app = UnmultApp()
+        try:
+            app.show_toast("第一条", duration=1000)
+            first_job = app.toast_after_job
+
+            app.show_toast("第二条", duration=1000)
+            app.root.update_idletasks()
+
+            self.assertEqual(app.toast_message_label.cget("text"), "第二条")
+            self.assertIsNotNone(app.toast_after_job)
+            self.assertNotEqual(app.toast_after_job, first_job)
         finally:
             self.destroy_app(app)
 
@@ -435,6 +517,28 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_settings_mode_and_save_actions_stick_to_top(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.settings_sticky_bar.master, app.settings_viewport)
+            self.assertEqual(app.mode_bar.master, app.settings_sticky_bar)
+            self.assertEqual(app.save_current_button.master, app.settings_sticky_bar)
+            self.assertEqual(app.apply_selected_button.master, app.settings_sticky_bar)
+            self.assertLess(
+                int(app.settings_sticky_bar.grid_info()["row"]),
+                int(app.settings_canvas.grid_info()["row"]),
+            )
+            self.assertEqual(int(app.settings_canvas.grid_info()["row"]), 1)
+            self.assertGreater(
+                app.settings_sticky_bar.winfo_width(),
+                app.apply_selected_button.winfo_x()
+                + app.apply_selected_button.winfo_width(),
+            )
+        finally:
+            self.destroy_app(app)
+
     def test_top_toolbar_replaces_large_header(self):
         app = UnmultApp()
         try:
@@ -466,9 +570,9 @@ class UnmultToolTests(unittest.TestCase):
         try:
             app.root.update()
             export_bottom = app.export_section.winfo_rooty() + app.export_section.winfo_height()
-            status_top = app.status_bar.winfo_rooty()
+            root_bottom = app.root.winfo_rooty() + app.root.winfo_height()
 
-            self.assertLess(export_bottom, status_top)
+            self.assertLess(export_bottom, root_bottom)
         finally:
             self.destroy_app(app)
 

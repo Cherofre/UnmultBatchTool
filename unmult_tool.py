@@ -501,6 +501,8 @@ class UnmultApp:
         self.composite_preview_image: Image.Image | None = None
         self.preview_job: str | None = None
         self.worker_poll_job: str | None = None
+        self.toast_after_job: str | None = None
+        self.toast_visible = False
         self.about_window = None
         self.about_update_button = None
         self.about_version_label = None
@@ -544,6 +546,7 @@ class UnmultApp:
 
         self._build_ui()
         self.dark_title_bar_enabled = self._apply_dark_title_bar()
+        self.status_trace_id = self.status.trace_add("write", self._on_status_changed)
         self.root.bind_all("<ButtonPress-1>", self._commit_setting_entry_on_click, add="+")
         self._enable_drag_and_drop()
         self._poll_worker_queue()
@@ -863,7 +866,7 @@ class UnmultApp:
 
         self._build_preview_area(right, row=0)
         self._build_export_section(right, row=1)
-        self._build_status_bar(root)
+        self._build_toast(root)
 
     def _build_toolbar(self, parent) -> None:
         tk = self.tk
@@ -1493,20 +1496,6 @@ class UnmultApp:
         )
         actions = self.tk.Frame(body, bg=UI_COLORS["card_bg"])
         actions.grid(row=2, column=0, columnspan=5, sticky="e", pady=(10, 0))
-        self.save_current_button = self._create_button(
-            actions,
-            "保存到当前图",
-            self.save_current_settings_to_selected_file,
-            width=116,
-        )
-        self.save_current_button.grid(row=0, column=0, padx=(0, 8))
-        self.apply_selected_button = self._create_button(
-            actions,
-            "套用到选中",
-            self.apply_current_settings_to_selected_files,
-            width=108,
-        )
-        self.apply_selected_button.grid(row=0, column=1, padx=(0, 8))
         self.export_current_button = self._create_button(
             actions,
             "保存并导出当前",
@@ -1514,15 +1503,18 @@ class UnmultApp:
             variant="primary",
             width=140,
         )
-        self.export_current_button.grid(row=0, column=2)
+        self.export_current_button.grid(row=0, column=0)
 
     def _build_settings_section(self, parent, row: int) -> None:
         ttk = self.ttk
         tk = self.tk
         colors = UI_COLORS
         self.settings_section, viewport = self._create_section(parent, "2. 调整参数", row)
-        viewport.rowconfigure(0, weight=1)
+        self.settings_viewport = viewport
+        viewport.rowconfigure(1, weight=1)
         viewport.columnconfigure(0, weight=1)
+
+        self._build_settings_sticky_bar(viewport)
 
         self.settings_canvas = tk.Canvas(
             viewport,
@@ -1538,8 +1530,8 @@ class UnmultApp:
             command=self.settings_canvas.yview,
         )
         self.settings_canvas.configure(yscrollcommand=self.settings_scrollbar.set)
-        self.settings_canvas.grid(row=0, column=0, sticky="nsew")
-        self.settings_scrollbar.grid(row=0, column=1, sticky="ns", padx=(6, 0))
+        self.settings_canvas.grid(row=1, column=0, sticky="nsew")
+        self.settings_scrollbar.grid(row=1, column=1, sticky="ns", padx=(6, 0))
 
         body = tk.Frame(self.settings_canvas, bg=colors["card_bg"])
         self.settings_body = body
@@ -1558,18 +1550,6 @@ class UnmultApp:
             ),
         )
         body.columnconfigure(0, weight=1)
-
-        mode_row = tk.Frame(body, bg=colors["card_bg"])
-        mode_row.grid(row=0, column=0, sticky="ew", pady=(0, 8))
-        mode_row.columnconfigure(2, weight=1)
-        self._create_label(mode_row, "模式").grid(
-            row=0,
-            column=0,
-            sticky="w",
-            padx=(0, 8),
-        )
-        self._add_processing_mode_option(mode_row, "黑底去除", PROCESSING_MODE_UNMULT, 1)
-        self._add_processing_mode_option(mode_row, "纯色去除", PROCESSING_MODE_SOLID, 2)
 
         self.black_settings_frame = tk.Frame(body, bg=colors["card_bg"])
         self.black_settings_frame.columnconfigure(0, minsize=108, weight=0)
@@ -1675,6 +1655,57 @@ class UnmultApp:
         )
         self._sync_processing_mode_controls()
         self._bind_settings_scroll_events()
+
+    def _build_settings_sticky_bar(self, parent) -> None:
+        tk = self.tk
+        colors = UI_COLORS
+        bar = tk.Frame(
+            parent,
+            bg=colors["card_bg"],
+            bd=0,
+            highlightthickness=0,
+            padx=8,
+            pady=7,
+        )
+        self.settings_sticky_bar = bar
+        self._install_rounded_background(
+            bar,
+            fill=colors["surface"],
+            outline=colors["border_soft"],
+            radius=UI_RADII["input"],
+            parent_bg=colors["card_bg"],
+        )
+        bar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+        bar.columnconfigure(0, weight=1)
+        bar.columnconfigure(1, weight=1)
+
+        mode_bar = tk.Frame(bar, bg=colors["surface"], bd=0, highlightthickness=0)
+        self.mode_bar = mode_bar
+        mode_bar.grid(row=0, column=0, columnspan=2, sticky="w")
+        tk.Label(
+            mode_bar,
+            text="模式",
+            bg=colors["surface"],
+            fg=colors["muted"],
+            font=UI_FONTS["small"],
+        ).grid(row=0, column=0, padx=(0, 6))
+        self._add_processing_mode_option(mode_bar, "黑底", PROCESSING_MODE_UNMULT, 1)
+        self._add_processing_mode_option(mode_bar, "纯色", PROCESSING_MODE_SOLID, 2)
+
+        self.save_current_button = self._create_button(
+            bar,
+            "保存",
+            self.save_current_settings_to_selected_file,
+            width=58,
+        )
+        self.save_current_button.grid(row=1, column=0, sticky="ew", padx=(0, 5), pady=(8, 0))
+        self.apply_selected_button = self._create_button(
+            bar,
+            "套用",
+            self.apply_current_settings_to_selected_files,
+            width=58,
+        )
+        self.apply_selected_button.grid(row=1, column=1, sticky="ew", padx=(5, 0), pady=(8, 0))
 
     def _build_file_list_section(self, parent, row: int) -> None:
         tk = self.tk
@@ -2312,36 +2343,86 @@ class UnmultApp:
             )
         self._place_preview_image()
 
-    def _build_status_bar(self, parent) -> None:
-        shell = self.tk.Frame(
+    def _build_toast(self, parent) -> None:
+        tk = self.tk
+        colors = UI_COLORS
+        shell = tk.Frame(
             parent,
-            bg=UI_COLORS["app_bg"],
+            bg=colors["app_bg"],
             bd=0,
             highlightthickness=0,
+            padx=10,
+            pady=8,
         )
-        self.status_bar_shell = shell
+        self.toast_panel = shell
         self._install_rounded_background(
             shell,
-            fill=UI_COLORS["status_bg"],
-            outline=UI_COLORS["border_soft"],
+            fill=colors["status_bg"],
+            outline=colors["border"],
             radius=UI_RADII["input"],
-            parent_bg=UI_COLORS["app_bg"],
+            parent_bg=colors["app_bg"],
         )
-        shell.grid(row=2, column=0, sticky="ew", padx=12, pady=(0, 10))
         shell.columnconfigure(0, weight=1)
-        self.status_bar = self.tk.Label(
+        self.toast_message_label = tk.Label(
             shell,
-            textvariable=self.status,
+            text="",
             anchor="w",
-            bg=UI_COLORS["status_bg"],
-            fg=UI_COLORS["muted"],
+            bg=colors["status_bg"],
+            fg=colors["text"],
             font=UI_FONTS["small"],
             highlightthickness=0,
             bd=0,
-            padx=12,
-            pady=7,
         )
-        self.status_bar.grid(row=0, column=0, sticky="ew", padx=1, pady=1)
+        self.toast_message_label.grid(row=0, column=0, sticky="ew", padx=(2, 10))
+        self.toast_close_button = self._create_button(
+            shell,
+            "x",
+            self.hide_toast,
+            width=34,
+        )
+        self.toast_close_button.grid(row=0, column=1)
+        shell.place_forget()
+
+    def _on_status_changed(self, *_args) -> None:
+        self.show_toast(self.status.get())
+
+    def _get_toast_width(self) -> int:
+        root_width = self.root.winfo_width()
+        if root_width <= 1:
+            root_width = self.root.winfo_reqwidth()
+        return max(1, min(520, root_width - 28))
+
+    def _compact_toast_message(self, message: str) -> str:
+        if len(message) <= 180:
+            return message
+        return f"{message[:124].rstrip()}...{message[-48:].lstrip()}"
+
+    def _configure_toast_layout(self) -> int:
+        width = self._get_toast_width()
+        self.toast_message_label.configure(wraplength=max(120, width - 78), justify="left")
+        return width
+
+    def show_toast(self, message: str, duration: int = 3600) -> None:
+        if not message:
+            return
+        if self.toast_after_job is not None:
+            self.root.after_cancel(self.toast_after_job)
+            self.toast_after_job = None
+        toast_width = self._configure_toast_layout()
+        self.toast_message_label.configure(text=self._compact_toast_message(message))
+        self.toast_panel.place(relx=0, rely=1, x=14, y=-14, anchor="sw", width=toast_width)
+        self.toast_panel.lift()
+        self.toast_visible = True
+        if duration > 0:
+            self.toast_after_job = self.root.after(duration, self.hide_toast)
+
+    def hide_toast(self) -> None:
+        if self.toast_after_job is not None:
+            self.root.after_cancel(self.toast_after_job)
+            self.toast_after_job = None
+        if hasattr(self, "toast_panel"):
+            self.toast_panel.place_forget()
+        self.toast_visible = False
 
     def _add_slider(
         self,
@@ -2687,7 +2768,7 @@ class UnmultApp:
             self.preview_frame,
             self.preview_label,
             self.export_section,
-            self.status_bar_shell,
+            self.toast_panel,
         ]
         self.drop_target_widgets = widgets
         for widget in widgets:
