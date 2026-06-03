@@ -183,3 +183,19 @@ Status: active
 Decision: Numeric slider entry boxes remember the active edited entry and commit it on Enter, FocusOut, or preview/blank-area clicks instead of relying only on `root.focus_get()`.
 
 Reason: Tk focus state can be unreliable when clicking non-focusable surfaces, which made manual numeric input feel unfinished unless another entry box was clicked.
+
+### 2026-06-03: Scroll settings instead of shrinking file list
+
+Status: active
+
+Decision: Keep the left file list browsable in solid-color mode by giving the settings card an internal scroll area when its controls exceed the available sidebar height.
+
+Reason: The file list is the main navigation surface. Adding pure-color edge cleanup sliders made the settings card taller and grid layout shrank the file list to about one row at the default window size.
+
+### 2026-06-03: Prefer per-file processing mode labels for mixed batches
+
+Status: proposed
+
+Decision: For batches that mix black-background and pure-color assets, add per-file mode labels in the file list and actions to mark selected files as `黑底` or `纯色`.
+
+Reason: A global mode is simple but cannot handle mixed batches. Automatic detection is risky for game textures, while manual per-file labels are predictable and make preview, single-file processing, and batch export share the same routing.
