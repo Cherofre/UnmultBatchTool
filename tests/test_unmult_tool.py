@@ -529,6 +529,39 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_export_section_groups_path_options_and_actions_by_risk(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.export_path_row.master, app.export_section_body)
+            self.assertEqual(app.export_options_row.master, app.export_section_body)
+            self.assertEqual(app.export_action_panel.master, app.export_section_body)
+            self.assertEqual(int(app.export_path_row.grid_info()["row"]), 0)
+            self.assertEqual(int(app.export_options_row.grid_info()["row"]), 1)
+            self.assertEqual(int(app.export_action_panel.grid_info()["row"]), 0)
+            self.assertEqual(int(app.export_action_panel.grid_info()["rowspan"]), 2)
+            self.assertEqual(app.open_output_dir_button.master, app.export_path_row)
+            self.assertNotEqual(app.open_output_dir_button.master, app.toolbar)
+        finally:
+            self.destroy_app(app)
+
+    def test_export_current_is_primary_and_export_all_is_secondary(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.export_current_button.variant, "primary")
+            self.assertEqual(app.export_all_button.variant, "secondary")
+            self.assertEqual(app.export_current_button.master, app.export_action_panel)
+            self.assertEqual(app.export_all_button.master, app.export_action_panel)
+            self.assertLess(
+                int(app.export_current_button.grid_info()["row"]),
+                int(app.export_all_button.grid_info()["row"]),
+            )
+        finally:
+            self.destroy_app(app)
+
     def test_main_layout_uses_resizable_panes_with_more_room_for_settings(self):
         app = UnmultApp()
         try:

@@ -962,14 +962,6 @@ class UnmultApp:
         )
         self.recursive_checkbutton.grid(row=0, column=2, sticky="w", padx=(0, 12))
         self._toolbar_separator(toolbar).grid(row=0, column=3, sticky="ns", padx=(4, 12))
-        self.open_output_dir_button = self._create_button(
-            toolbar,
-            "打开输出文件夹",
-            self.open_output_dir,
-            width=130,
-            height=34,
-        )
-        self.open_output_dir_button.grid(row=0, column=4, padx=(0, 8))
         self.help_button = self._create_button(
             toolbar,
             "使用说明",
@@ -1381,6 +1373,8 @@ class UnmultApp:
             takefocus=True,
         )
         button.corner_radius = radius
+        button.variant = variant
+        button.button_text = text
         state = {"bg": palette["bg"], "border": palette["border"]}
 
         def rounded_rect(
@@ -1481,22 +1475,23 @@ class UnmultApp:
     def _build_export_section(self, parent, row: int) -> None:
         ttk = self.ttk
         self.export_section, body = self._create_section(parent, "导出设置", row)
+        self.export_section_body = body
         body.columnconfigure(0, weight=1)
+        body.columnconfigure(1, weight=0)
 
-        self._create_label(body, "输出目录", muted=True).grid(
+        path_row = self.tk.Frame(body, bg=UI_COLORS["card_bg"], bd=0, highlightthickness=0)
+        self.export_path_row = path_row
+        path_row.grid(row=0, column=0, sticky="ew", padx=(0, 14))
+        path_row.columnconfigure(0, weight=1)
+
+        self._create_label(path_row, "输出目录", muted=True).grid(
             row=0,
             column=0,
             sticky="w",
+            columnspan=3,
         )
-        self._create_label(body, "文件后缀", muted=True).grid(
-            row=0,
-            column=2,
-            sticky="w",
-            padx=(12, 0),
-        )
-
         self.output_dir_entry_shell, self.output_dir_entry = self._create_entry_shell(
-            body,
+            path_row,
             textvariable=self.output_dir,
         )
         self.output_dir_entry_shell.grid(
@@ -1505,61 +1500,77 @@ class UnmultApp:
             sticky="ew",
             pady=(4, 0),
         )
-        self._create_button(body, "选择输出目录", self.pick_output_dir).grid(
+        self._create_button(path_row, "选择输出目录", self.pick_output_dir, width=116).grid(
             row=1,
             column=1,
             sticky="ew",
             padx=(8, 0),
             pady=(4, 0),
         )
+        self.open_output_dir_button = self._create_button(
+            path_row,
+            "打开输出文件夹",
+            self.open_output_dir,
+            width=130,
+        )
+        self.open_output_dir_button.grid(row=1, column=2, sticky="ew", padx=(8, 0), pady=(4, 0))
+
+        options_row = self.tk.Frame(body, bg=UI_COLORS["card_bg"], bd=0, highlightthickness=0)
+        self.export_options_row = options_row
+        options_row.grid(row=1, column=0, sticky="ew", padx=(0, 14), pady=(12, 0))
+        options_row.columnconfigure(0, weight=0)
+        options_row.columnconfigure(1, weight=0)
+        options_row.columnconfigure(2, weight=1)
+
+        self._create_label(options_row, "文件后缀", muted=True).grid(
+            row=0,
+            column=0,
+            sticky="w",
+        )
         self.suffix_entry_shell, self.suffix_entry = self._create_entry_shell(
-            body,
+            options_row,
             textvariable=self.suffix,
             width=14,
         )
         self.suffix_entry_shell.grid(
             row=1,
-            column=2,
-            sticky="ew",
-            padx=(12, 0),
+            column=0,
+            sticky="w",
             pady=(4, 0),
         )
-        checks = self.tk.Frame(body, bg=UI_COLORS["card_bg"])
-        checks.grid(row=1, column=3, sticky="w", padx=(12, 0), pady=(4, 0))
+        checks = self.tk.Frame(options_row, bg=UI_COLORS["card_bg"])
+        checks.grid(row=1, column=1, sticky="w", padx=(18, 0), pady=(4, 0))
         ttk.Checkbutton(
             checks,
             text="覆盖同名 PNG",
             variable=self.overwrite,
-        ).grid(row=0, column=0, sticky="w")
+        ).grid(row=0, column=0, sticky="w", padx=(0, 12))
         ttk.Checkbutton(
             checks,
             text="保持预乘 RGB",
             variable=self.premultiplied_output,
             command=self.schedule_preview_update,
-        ).grid(row=1, column=0, sticky="w")
-        self._create_button(
-            body,
-            "导出全部",
-            self.start_batch,
-            variant="primary",
-            width=132,
-        ).grid(
-            row=1,
-            column=4,
-            sticky="ew",
-            padx=(16, 0),
-            pady=(4, 0),
-        )
-        actions = self.tk.Frame(body, bg=UI_COLORS["card_bg"])
-        actions.grid(row=2, column=0, columnspan=5, sticky="e", pady=(10, 0))
+        ).grid(row=0, column=1, sticky="w")
+
+        actions = self.tk.Frame(body, bg=UI_COLORS["card_bg"], bd=0, highlightthickness=0)
+        self.export_action_panel = actions
+        actions.grid(row=0, column=1, rowspan=2, sticky="nsew")
         self.export_current_button = self._create_button(
             actions,
             "保存并导出当前",
             self.process_selected_file,
             variant="primary",
-            width=140,
+            width=150,
+            height=44,
         )
-        self.export_current_button.grid(row=0, column=0)
+        self.export_current_button.grid(row=0, column=0, sticky="ew")
+        self.export_all_button = self._create_button(
+            actions,
+            "导出全部",
+            self.start_batch,
+            width=150,
+        )
+        self.export_all_button.grid(row=1, column=0, sticky="ew", pady=(8, 0))
 
     def _build_settings_section(self, parent, row: int) -> None:
         ttk = self.ttk
