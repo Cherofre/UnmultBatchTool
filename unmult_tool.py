@@ -494,6 +494,7 @@ class UnmultApp:
         self.preview_photo: ImageTk.PhotoImage | None = None
         self.preview_display_image: Image.Image | None = None
         self.preview_image_item: int | None = None
+        self.preview_backdrop_item: int | None = None
         self.preview_text_item: int | None = None
         self.preview_message_text = PREVIEW_EMPTY_TEXT
         self.processed_preview_key: tuple[int, UnmultSettings] | None = None
@@ -856,7 +857,7 @@ class UnmultApp:
         main_pane = tk.PanedWindow(
             content,
             orient="horizontal",
-            bg=colors["app_bg"],
+            bg=colors["panel_bg"],
             bd=0,
             sashwidth=9,
             sashpad=0,
@@ -902,7 +903,7 @@ class UnmultApp:
         self._build_file_list_section(self.file_list_pane, row=0)
         self._build_settings_section(self.settings_pane, row=0)
 
-        right = self.ttk.Frame(main_pane, style="TFrame")
+        right = tk.Frame(main_pane, bg=colors["panel_bg"], bd=0, highlightthickness=0)
         right.columnconfigure(0, weight=1)
         right.rowconfigure(0, weight=1)
         self.preview_column = right
@@ -1875,7 +1876,7 @@ class UnmultApp:
         fonts = UI_FONTS
         main = tk.Frame(
             parent,
-            bg=colors["app_bg"],
+            bg=colors["panel_bg"],
             highlightthickness=0,
             bd=0,
             padx=14,
@@ -1886,7 +1887,7 @@ class UnmultApp:
             fill=colors["card_bg"],
             outline=colors["border"],
             radius=UI_RADII["panel"],
-            parent_bg=colors["app_bg"],
+            parent_bg=colors["panel_bg"],
         )
         main.grid(row=row, column=0, sticky="nsew", pady=(0, 10))
         main.columnconfigure(0, weight=1)
@@ -1937,14 +1938,19 @@ class UnmultApp:
         self.preview_stage.rowconfigure(0, weight=1)
         self.preview_stage.columnconfigure(0, weight=1)
 
-        self.preview_surface = tk.Frame(self.preview_stage, bg=colors["preview_bg"], bd=0)
+        self.preview_surface = tk.Frame(
+            self.preview_stage,
+            bg=colors["preview_stage_bg"],
+            bd=0,
+            highlightthickness=0,
+        )
         self.preview_surface.grid(row=0, column=0, sticky="nsew")
         self.preview_surface.rowconfigure(0, weight=1)
         self.preview_surface.columnconfigure(0, weight=1)
 
         self.preview_canvas = tk.Canvas(
             self.preview_surface,
-            bg=colors["preview_bg"],
+            bg=colors["preview_stage_bg"],
             highlightthickness=0,
             relief="flat",
             bd=0,
@@ -1952,6 +1958,16 @@ class UnmultApp:
         )
         self.preview_label = self.preview_canvas
         self.preview_canvas.grid(row=0, column=0, sticky="nsew")
+        self.preview_backdrop_item = self._create_rounded_rect(
+            self.preview_canvas,
+            1,
+            1,
+            2,
+            2,
+            UI_RADII["panel"] + 2,
+            fill=colors["preview_bg"],
+            outline=colors["border_soft"],
+        )
         self.preview_text_item = self.preview_canvas.create_text(
             0,
             0,
@@ -2274,6 +2290,7 @@ class UnmultApp:
         return "break"
 
     def _on_preview_canvas_configure(self, _event=None) -> None:
+        self._redraw_preview_backdrop()
         self._center_preview_message()
         if self.preview_display_image is None:
             return
@@ -2312,6 +2329,24 @@ class UnmultApp:
         width = max(1, self.preview_canvas.winfo_width())
         height = max(1, self.preview_canvas.winfo_height())
         self.preview_canvas.coords(self.preview_text_item, width / 2, height / 2)
+
+    def _redraw_preview_backdrop(self) -> None:
+        if self.preview_backdrop_item is None:
+            return
+        width = max(2, self.preview_canvas.winfo_width())
+        height = max(2, self.preview_canvas.winfo_height())
+        inset = 1
+        self.preview_canvas.coords(
+            self.preview_backdrop_item,
+            *self._rounded_rect_points(
+                inset,
+                inset,
+                width - inset,
+                height - inset,
+                UI_RADII["panel"] + 2,
+            ),
+        )
+        self.preview_canvas.tag_lower(self.preview_backdrop_item)
 
     def _fit_zoom_for_preview(self) -> float:
         if self.preview_display_image is None:

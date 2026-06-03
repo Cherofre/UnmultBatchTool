@@ -216,7 +216,15 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(UI_COLORS["app_bg"], "#101318")
             self.assertEqual(UI_COLORS["accent"], "#ff8a3d")
             self.assertEqual(app.root.cget("background"), UI_COLORS["app_bg"])
-            self.assertEqual(app.preview_canvas.cget("background"), UI_COLORS["preview_bg"])
+            self.assertEqual(app.preview_canvas.cget("background"), UI_COLORS["preview_stage_bg"])
+            self.assertEqual(
+                app.preview_canvas.itemcget(app.preview_backdrop_item, "fill"),
+                UI_COLORS["preview_bg"],
+            )
+            self.assertEqual(
+                app.preview_canvas.itemcget(app.preview_backdrop_item, "outline"),
+                UI_COLORS["border_soft"],
+            )
             self.assertEqual(app.file_list.cget("background"), UI_COLORS["surface"])
             self.assertTrue(hasattr(app, "style"))
         finally:
@@ -543,6 +551,28 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(app.file_list_section.cget("background"), UI_COLORS["panel_bg"])
             self.assertEqual(app.settings_section.cget("background"), UI_COLORS["panel_bg"])
             self.assertNotEqual(app.sidebar_split.cget("background"), UI_COLORS["app_bg"])
+        finally:
+            self.destroy_app(app)
+
+    def test_main_gutters_and_preview_corners_blend_with_workbench(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+
+            self.assertEqual(app.main_pane.cget("background"), UI_COLORS["panel_bg"])
+            self.assertEqual(app.preview_column.cget("background"), UI_COLORS["panel_bg"])
+            self.assertEqual(app.preview_frame.cget("background"), UI_COLORS["panel_bg"])
+            self.assertEqual(app.preview_surface.cget("background"), UI_COLORS["preview_stage_bg"])
+            self.assertEqual(app.preview_canvas.cget("background"), UI_COLORS["preview_stage_bg"])
+            self.assertIsNotNone(app.preview_backdrop_item)
+            self.assertEqual(
+                app.preview_canvas.itemcget(app.preview_backdrop_item, "fill"),
+                UI_COLORS["preview_bg"],
+            )
+            self.assertEqual(
+                app.preview_canvas.itemcget(app.preview_backdrop_item, "outline"),
+                UI_COLORS["border_soft"],
+            )
         finally:
             self.destroy_app(app)
 
