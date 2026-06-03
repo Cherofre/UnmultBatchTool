@@ -481,6 +481,8 @@ class UnmultApp:
         self.root.minsize(1120, 680)
         self.app_icon_photo = None
         self._load_app_icon()
+        self.dark_title_bar_attempted = False
+        self.dark_title_bar_enabled = False
         self.style = ttk.Style(self.root)
         self._configure_style()
 
@@ -541,6 +543,7 @@ class UnmultApp:
         self.status = tk.StringVar(value="请选择图片或文件夹。")
 
         self._build_ui()
+        self.dark_title_bar_enabled = self._apply_dark_title_bar()
         self.root.bind_all("<ButtonPress-1>", self._commit_setting_entry_on_click, add="+")
         self._enable_drag_and_drop()
         self._poll_worker_queue()
@@ -560,6 +563,54 @@ class UnmultApp:
             self.root.iconphoto(True, self.app_icon_photo)
         except Exception:
             self.app_icon_photo = None
+
+    def _apply_dark_title_bar(self) -> bool:
+        self.dark_title_bar_attempted = True
+        if sys.platform != "win32":
+            return False
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            self.root.update_idletasks()
+            frame_handle = self.root.tk.call("wm", "frame", self.root._w)
+            hwnd_value = int(frame_handle, 0) if frame_handle else self.root.winfo_id()
+            hwnd = wintypes.HWND(hwnd_value)
+            enabled = ctypes.c_int(1)
+            size = ctypes.sizeof(enabled)
+            dwm = ctypes.windll.dwmapi
+            applied = False
+            for attribute in (20, 19):
+                result = dwm.DwmSetWindowAttribute(
+                    hwnd,
+                    ctypes.c_uint(attribute),
+                    ctypes.byref(enabled),
+                    ctypes.c_uint(size),
+                )
+                applied = applied or result == 0
+
+            def color_ref(hex_color: str) -> int:
+                value = hex_color.lstrip("#")
+                red = int(value[0:2], 16)
+                green = int(value[2:4], 16)
+                blue = int(value[4:6], 16)
+                return red | (green << 8) | (blue << 16)
+
+            for attribute, color in (
+                (34, UI_COLORS["border_soft"]),
+                (35, UI_COLORS["app_bg"]),
+                (36, UI_COLORS["text"]),
+            ):
+                color_value = ctypes.c_int(color_ref(color))
+                dwm.DwmSetWindowAttribute(
+                    hwnd,
+                    ctypes.c_uint(attribute),
+                    ctypes.byref(color_value),
+                    ctypes.c_uint(ctypes.sizeof(color_value)),
+                )
+            return applied
+        except Exception:
+            return False
 
     def _configure_style(self) -> None:
         colors = UI_COLORS
@@ -798,12 +849,11 @@ class UnmultApp:
         side.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
         side.grid_propagate(False)
         side.columnconfigure(0, weight=1)
-        side.rowconfigure(1, weight=1)
+        side.rowconfigure(0, weight=1)
         self.sidebar = side
 
-        self._build_import_section(side, row=0)
-        self._build_file_list_section(side, row=1)
-        self._build_settings_section(side, row=2)
+        self._build_file_list_section(side, row=0)
+        self._build_settings_section(side, row=1)
 
         right = self.ttk.Frame(content, style="TFrame")
         right.grid(row=0, column=1, sticky="nsew")
@@ -847,10 +897,16 @@ class UnmultApp:
             column=1,
             padx=(0, 8),
         )
-        self._toolbar_separator(toolbar).grid(row=0, column=2, sticky="ns", padx=(4, 12))
+        self.recursive_checkbutton = self.ttk.Checkbutton(
+            toolbar,
+            text="递归子文件夹",
+            variable=self.recursive,
+        )
+        self.recursive_checkbutton.grid(row=0, column=2, sticky="w", padx=(0, 12))
+        self._toolbar_separator(toolbar).grid(row=0, column=3, sticky="ns", padx=(4, 12))
         self._create_button(toolbar, "重置参数", self.reset_settings, width=98).grid(
             row=0,
-            column=3,
+            column=4,
             padx=(0, 8),
         )
         self.open_output_dir_button = self._create_button(
@@ -859,7 +915,7 @@ class UnmultApp:
             self.open_output_dir,
             width=130,
         )
-        self.open_output_dir_button.grid(row=0, column=4, padx=(0, 8))
+        self.open_output_dir_button.grid(row=0, column=5, padx=(0, 8))
         self._create_button(toolbar, "使用说明", self.show_help, width=98).grid(
             row=0,
             column=9,
@@ -1175,9 +1231,10 @@ class UnmultApp:
         )
         section.grid(row=row, column=0, sticky=sticky, pady=(0, 10))
         section.columnconfigure(0, weight=1)
+        inner_pad = max(6, UI_RADII["panel"] // 2)
 
         header = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=8)
-        header.grid(row=0, column=0, sticky="ew", padx=1, pady=(1, 0))
+        header.grid(row=0, column=0, sticky="ew", padx=inner_pad, pady=(1, 0))
         header.columnconfigure(1, weight=1)
 
         accent = tk.Frame(
@@ -1203,7 +1260,7 @@ class UnmultApp:
         self.section_accent_rules[title] = accent
 
         body = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=0)
-        body.grid(row=1, column=0, sticky="nsew", padx=1, pady=(0, 12))
+        body.grid(row=1, column=0, sticky="nsew", padx=inner_pad, pady=(0, 12))
         body.columnconfigure(0, weight=1)
         return section, body
 
@@ -1361,50 +1418,6 @@ class UnmultApp:
             button.bind("<space>", activate)
         redraw()
         return button
-
-    def _build_import_section(self, parent, row: int) -> None:
-        ttk = self.ttk
-        tk = self.tk
-        colors = UI_COLORS
-        fonts = UI_FONTS
-        self.import_section, body = self._create_section(parent, "1. 上传图像", row)
-        body.columnconfigure(0, weight=1)
-
-        drop_zone = tk.Frame(
-            body,
-            bg=colors["card_bg"],
-            highlightthickness=0,
-            bd=0,
-            height=86,
-        )
-        self._install_rounded_background(
-            drop_zone,
-            fill=colors["surface"],
-            outline=colors["border_soft"],
-            radius=UI_RADII["drop"],
-            parent_bg=colors["card_bg"],
-        )
-        drop_zone.grid(row=0, column=0, sticky="ew")
-        drop_zone.grid_propagate(False)
-        drop_zone.columnconfigure(0, weight=1)
-        drop_zone.rowconfigure(0, weight=1)
-        self.drop_zone = drop_zone
-
-        self.drop_zone_label = tk.Label(
-            drop_zone,
-            text="拖拽图片或文件夹到这里",
-            bg=colors["surface"],
-            fg=colors["muted"],
-            font=fonts["base"],
-            anchor="center",
-        )
-        self.drop_zone_label.grid(row=0, column=0, sticky="nsew")
-
-        ttk.Checkbutton(
-            body,
-            text="递归读取子文件夹",
-            variable=self.recursive,
-        ).grid(row=1, column=0, sticky="w", pady=(8, 0))
 
     def _build_export_section(self, parent, row: int) -> None:
         ttk = self.ttk
@@ -1669,7 +1682,7 @@ class UnmultApp:
         colors = UI_COLORS
         self.file_list_section, body = self._create_section(
             parent,
-            "文件列表",
+            "1. 文件列表",
             row,
             sticky="nsew",
         )
@@ -2300,20 +2313,35 @@ class UnmultApp:
         self._place_preview_image()
 
     def _build_status_bar(self, parent) -> None:
-        self.status_bar = self.tk.Label(
+        shell = self.tk.Frame(
             parent,
+            bg=UI_COLORS["app_bg"],
+            bd=0,
+            highlightthickness=0,
+        )
+        self.status_bar_shell = shell
+        self._install_rounded_background(
+            shell,
+            fill=UI_COLORS["status_bg"],
+            outline=UI_COLORS["border_soft"],
+            radius=UI_RADII["input"],
+            parent_bg=UI_COLORS["app_bg"],
+        )
+        shell.grid(row=2, column=0, sticky="ew", padx=12, pady=(0, 10))
+        shell.columnconfigure(0, weight=1)
+        self.status_bar = self.tk.Label(
+            shell,
             textvariable=self.status,
             anchor="w",
             bg=UI_COLORS["status_bg"],
             fg=UI_COLORS["muted"],
             font=UI_FONTS["small"],
-            highlightthickness=1,
-            highlightbackground=UI_COLORS["border_soft"],
+            highlightthickness=0,
             bd=0,
             padx=12,
             pady=7,
         )
-        self.status_bar.grid(row=2, column=0, sticky="ew", padx=12, pady=(0, 10))
+        self.status_bar.grid(row=0, column=0, sticky="ew", padx=1, pady=1)
 
     def _add_slider(
         self,
@@ -2648,8 +2676,20 @@ class UnmultApp:
         if self.drop_file_token is None:
             return
 
-        widgets = [self.root, self.file_list, self.preview_label]
-        widgets.extend([self.drop_zone, self.drop_zone_label])
+        widgets = [
+            self.root,
+            self.toolbar,
+            self.sidebar,
+            self.file_list_section,
+            self.file_list,
+            self.settings_section,
+            self.preview_column,
+            self.preview_frame,
+            self.preview_label,
+            self.export_section,
+            self.status_bar_shell,
+        ]
+        self.drop_target_widgets = widgets
         for widget in widgets:
             widget.drop_target_register(self.drop_file_token)
             widget.dnd_bind("<<Drop>>", self._handle_drop)

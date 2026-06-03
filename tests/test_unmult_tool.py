@@ -255,9 +255,9 @@ class UnmultToolTests(unittest.TestCase):
         try:
             app.root.update_idletasks()
 
-            self.assertIn("1. 上传图像", app.section_title_labels)
-            title = app.section_title_labels["1. 上传图像"]
-            accent = app.section_accent_rules["1. 上传图像"]
+            self.assertIn("1. 文件列表", app.section_title_labels)
+            title = app.section_title_labels["1. 文件列表"]
+            accent = app.section_accent_rules["1. 文件列表"]
 
             self.assertEqual(title.cget("foreground"), UI_COLORS["title_text"])
             self.assertEqual(title.cget("background"), UI_COLORS["card_bg"])
@@ -328,11 +328,43 @@ class UnmultToolTests(unittest.TestCase):
             app.root.update_idletasks()
 
             self.assertGreaterEqual(UI_RADII["panel"], 10)
-            self.assertEqual(app.import_section.corner_radius, UI_RADII["panel"])
             self.assertEqual(app.export_section.corner_radius, UI_RADII["panel"])
             self.assertEqual(app.preview_frame.corner_radius, UI_RADII["panel"])
             self.assertEqual(app.file_list_shell.corner_radius, UI_RADII["input"])
+            self.assertEqual(app.status_bar_shell.corner_radius, UI_RADII["input"])
             self.assertGreaterEqual(len(app.rounded_backgrounds), 5)
+        finally:
+            self.destroy_app(app)
+
+    def test_import_drop_zone_is_removed_because_whole_app_accepts_drop(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertFalse(hasattr(app, "import_section"))
+            self.assertFalse(hasattr(app, "drop_zone"))
+            self.assertFalse(hasattr(app, "drop_zone_label"))
+            self.assertEqual(app.file_list_section.grid_info()["row"], 0)
+            self.assertEqual(app.settings_section.grid_info()["row"], 1)
+        finally:
+            self.destroy_app(app)
+
+    def test_toolbar_contains_recursive_folder_option(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertTrue(hasattr(app, "recursive_checkbutton"))
+            self.assertEqual(app.recursive_checkbutton.master, app.toolbar)
+            self.assertEqual(app.recursive_checkbutton.cget("text"), "递归子文件夹")
+        finally:
+            self.destroy_app(app)
+
+    def test_dark_title_bar_is_requested_on_window_startup(self):
+        app = UnmultApp()
+        try:
+            self.assertTrue(app.dark_title_bar_attempted)
+            self.assertIn(app.dark_title_bar_enabled, (True, False))
         finally:
             self.destroy_app(app)
 
@@ -384,12 +416,10 @@ class UnmultToolTests(unittest.TestCase):
             app.root.update_idletasks()
             preview_row = int(app.preview_frame.grid_info()["row"])
             export_row = int(app.export_section.grid_info()["row"])
-            import_row = int(app.import_section.grid_info()["row"])
             list_row = int(app.file_list_section.grid_info()["row"])
             settings_row = int(app.settings_section.grid_info()["row"])
 
             self.assertLess(preview_row, export_row)
-            self.assertLess(import_row, list_row)
             self.assertLess(list_row, settings_row)
             self.assertEqual(app.export_section.master, app.preview_column)
         finally:
@@ -400,7 +430,6 @@ class UnmultToolTests(unittest.TestCase):
         try:
             app.root.update_idletasks()
 
-            self.assertEqual(app.import_section.winfo_class(), "Frame")
             self.assertEqual(app.export_section.visual_bg, UI_COLORS["card_bg"])
             self.assertEqual(app.file_list.cget("background"), UI_COLORS["surface"])
         finally:
