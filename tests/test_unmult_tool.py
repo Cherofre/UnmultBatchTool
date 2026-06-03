@@ -799,6 +799,83 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_save_current_settings_to_selected_file_marks_list_row(self):
+        app = UnmultApp()
+        try:
+            image_path = Path("solid.png")
+            app.files = [image_path]
+            app.refresh_file_list()
+            app.file_list.selection_set(0)
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app.key_color.set("#0000ff")
+            app.color_tolerance.set(33)
+
+            app.save_current_settings_to_selected_file()
+
+            saved = app.file_settings[image_path]
+            row_text = app.file_list.get(0)
+            self.assertEqual(saved.processing_mode, PROCESSING_MODE_SOLID)
+            self.assertEqual(saved.key_color, "#0000ff")
+            self.assertEqual(saved.color_tolerance, 33)
+            self.assertIn("[已保存]", row_text)
+            self.assertIn("[纯色]", row_text)
+            self.assertIn("solid.png", row_text)
+        finally:
+            self.destroy_app(app)
+
+    def test_selecting_saved_file_restores_saved_settings_into_draft(self):
+        with TemporaryDirectory() as tmp:
+            first = Path(tmp) / "first.png"
+            second = Path(tmp) / "second.png"
+            Image.new("RGBA", (4, 4), (0, 255, 0, 255)).save(first)
+            Image.new("RGBA", (4, 4), (50, 0, 0, 255)).save(second)
+
+            app = UnmultApp()
+            try:
+                app.files = [first, second]
+                app.file_settings[first] = UnmultSettings(
+                    processing_mode=PROCESSING_MODE_SOLID,
+                    key_color="#0000ff",
+                    color_tolerance=33,
+                    color_softness=44,
+                    edge_contract=2,
+                    alpha_cutoff=20,
+                    fringe_cleanup=75,
+                )
+                app.file_settings[second] = UnmultSettings(
+                    processing_mode="unmult",
+                    black_point=17,
+                    white_point=220,
+                    gamma=1.4,
+                    mode="luma",
+                )
+                app.refresh_file_list()
+
+                app.file_list.selection_set(0)
+                app.load_selected_preview()
+                app.root.update()
+
+                self.assertEqual(app.processing_mode.get(), PROCESSING_MODE_SOLID)
+                self.assertEqual(app.key_color.get(), "#0000ff")
+                self.assertEqual(app.color_tolerance.get(), 33)
+                self.assertEqual(app.color_softness.get(), 44)
+                self.assertEqual(app.edge_contract.get(), 2)
+                self.assertEqual(app.alpha_cutoff.get(), 20)
+                self.assertEqual(app.fringe_cleanup.get(), 75)
+
+                app.file_list.selection_clear(0, app.tk.END)
+                app.file_list.selection_set(1)
+                app.load_selected_preview()
+                app.root.update()
+
+                self.assertEqual(app.processing_mode.get(), "unmult")
+                self.assertEqual(app.black_point.get(), 17)
+                self.assertEqual(app.white_point.get(), 220)
+                self.assertAlmostEqual(app.gamma.get(), 1.4)
+                self.assertEqual(app.mode.get(), "luma")
+            finally:
+                self.destroy_app(app)
+
     def test_refresh_file_list_clears_preview_when_selected_file_is_removed(self):
         app = UnmultApp()
         try:

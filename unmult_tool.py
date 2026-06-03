@@ -11,7 +11,7 @@ import sys
 import threading
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 from urllib.parse import unquote, urlparse
@@ -469,6 +469,8 @@ class UnmultApp:
         self._configure_style()
 
         self.files: list[Path] = []
+        self.file_list_paths: list[Path] = []
+        self.file_settings: dict[Path, UnmultSettings] = {}
         self.preview_source: Image.Image | None = None
         self.preview_photo: ImageTk.PhotoImage | None = None
         self.preview_display_image: Image.Image | None = None
@@ -2349,20 +2351,72 @@ class UnmultApp:
 
     def clear_files(self) -> None:
         self.files.clear()
+        self.file_list_paths.clear()
+        self.file_settings.clear()
         self._clear_preview_display()
         self.file_list.delete(0, self.tk.END)
         self._update_preview_position()
         self.status.set("列表已清空。")
 
+    def _settings_copy(self, settings: UnmultSettings) -> UnmultSettings:
+        return replace(settings)
+
+    def _mode_label(self, settings: UnmultSettings) -> str:
+        if settings.processing_mode == PROCESSING_MODE_SOLID:
+            return "纯色"
+        return "黑底"
+
+    def _file_list_label(self, path: Path) -> str:
+        saved_settings = self.file_settings.get(path)
+        if saved_settings is None:
+            settings = self.settings()
+            return f"[未保存][{self._mode_label(settings)}] {path}"
+        return f"[已保存][{self._mode_label(saved_settings)}] {path}"
+
+    def settings_for_file(self, path: Path) -> UnmultSettings:
+        settings = self.file_settings.get(path)
+        if settings is None:
+            return self.settings()
+        return self._settings_copy(settings)
+
+    def save_current_settings_to_selected_file(self) -> None:
+        path = self.selected_file()
+        if path is None:
+            self.status.set("请先选择图片。")
+            return
+        self._commit_active_setting_entry()
+        self.file_settings[path] = self._settings_copy(self.settings())
+        self.refresh_file_list()
+        self.status.set(f"已保存当前参数：{path.name}")
+
+    def load_settings_into_ui(self, settings: UnmultSettings) -> None:
+        self.black_point.set(settings.black_point)
+        self.white_point.set(settings.white_point)
+        self.gamma.set(settings.gamma)
+        self.mode.set(settings.mode)
+        self.processing_mode.set(settings.processing_mode)
+        self.key_color.set(settings.key_color)
+        self.color_tolerance.set(settings.color_tolerance)
+        self.color_softness.set(settings.color_softness)
+        self.edge_contract.set(settings.edge_contract)
+        self.alpha_cutoff.set(settings.alpha_cutoff)
+        self.fringe_cleanup.set(settings.fringe_cleanup)
+        self.premultiplied_output.set(settings.premultiplied_output)
+        self._sync_processing_mode_controls()
+        self._clear_preview_cache()
+
     def refresh_file_list(self) -> None:
         selected_path = None
         selected = self.file_list.curselection()
         if selected:
-            selected_path = Path(self.file_list.get(selected[0]))
+            index = selected[0]
+            if index < len(self.file_list_paths):
+                selected_path = self.file_list_paths[index]
 
         self.file_list.delete(0, self.tk.END)
+        self.file_list_paths = list(self.files)
         for path in self.files:
-            self.file_list.insert(self.tk.END, str(path))
+            self.file_list.insert(self.tk.END, self._file_list_label(path))
         restored_selection = False
         if selected_path is not None:
             for index, path in enumerate(self.files):
@@ -2397,6 +2451,7 @@ class UnmultApp:
             self.status.set("请先选择要移除的图片。")
             return
         removed = self.files.pop(index)
+        self.file_settings.pop(removed, None)
         self.refresh_file_list()
         self.status.set(f"已移除：{removed.name}")
 
@@ -2406,6 +2461,8 @@ class UnmultApp:
             return
 
         try:
+            if path in self.file_settings:
+                self.load_settings_into_ui(self.file_settings[path])
             with Image.open(path) as image:
                 self.preview_source = make_preview_source(image)
             self._clear_preview_cache()
