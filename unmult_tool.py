@@ -1120,7 +1120,43 @@ class UnmultApp:
         ttk = self.ttk
         tk = self.tk
         colors = UI_COLORS
-        self.settings_section, body = self._create_section(parent, "2. 调整参数", row)
+        self.settings_section, viewport = self._create_section(parent, "2. 调整参数", row)
+        viewport.rowconfigure(0, weight=1)
+        viewport.columnconfigure(0, weight=1)
+
+        self.settings_canvas = tk.Canvas(
+            viewport,
+            height=260,
+            bg=colors["card_bg"],
+            bd=0,
+            highlightthickness=0,
+        )
+        self.settings_scrollbar = ttk.Scrollbar(
+            viewport,
+            orient="vertical",
+            style="Vertical.TScrollbar",
+            command=self.settings_canvas.yview,
+        )
+        self.settings_canvas.configure(yscrollcommand=self.settings_scrollbar.set)
+        self.settings_canvas.grid(row=0, column=0, sticky="nsew")
+        self.settings_scrollbar.grid(row=0, column=1, sticky="ns", padx=(6, 0))
+
+        body = tk.Frame(self.settings_canvas, bg=colors["card_bg"])
+        self.settings_body = body
+        self.settings_canvas_window = self.settings_canvas.create_window(
+            0,
+            0,
+            window=body,
+            anchor="nw",
+        )
+        body.bind("<Configure>", self._update_settings_scroll_region)
+        self.settings_canvas.bind(
+            "<Configure>",
+            lambda event: self.settings_canvas.itemconfigure(
+                self.settings_canvas_window,
+                width=event.width,
+            ),
+        )
         body.columnconfigure(0, weight=1)
 
         mode_row = tk.Frame(body, bg=colors["card_bg"])
@@ -1239,6 +1275,7 @@ class UnmultApp:
             6,
         )
         self._sync_processing_mode_controls()
+        self._bind_settings_scroll_events()
 
     def _build_file_list_section(self, parent, row: int) -> None:
         tk = self.tk
@@ -1595,16 +1632,56 @@ class UnmultApp:
         button.grid(row=0, column=column, sticky="w", padx=(0, 6))
 
     def _set_processing_mode(self) -> None:
+        self._commit_active_setting_entry()
         self._sync_processing_mode_controls()
         self.schedule_preview_update()
+
+    def _update_settings_scroll_region(self, _event=None) -> None:
+        if hasattr(self, "settings_canvas"):
+            self.settings_canvas.configure(
+                scrollregion=self.settings_canvas.bbox("all") or (0, 0, 0, 0),
+            )
+
+    def _bind_settings_scroll_events(self) -> None:
+        def bind_recursive(widget) -> None:
+            widget.bind("<MouseWheel>", self._on_settings_mousewheel, add="+")
+            widget.bind("<Button-4>", self._on_settings_mousewheel, add="+")
+            widget.bind("<Button-5>", self._on_settings_mousewheel, add="+")
+            for child in widget.winfo_children():
+                bind_recursive(child)
+
+        self.settings_canvas.bind("<MouseWheel>", self._on_settings_mousewheel, add="+")
+        self.settings_canvas.bind("<Button-4>", self._on_settings_mousewheel, add="+")
+        self.settings_canvas.bind("<Button-5>", self._on_settings_mousewheel, add="+")
+        bind_recursive(self.settings_body)
+
+    def _on_settings_mousewheel(self, event) -> str | None:
+        if not hasattr(self, "settings_canvas"):
+            return None
+        scroll_region = self.settings_canvas.bbox("all")
+        if not scroll_region:
+            return None
+        content_height = scroll_region[3] - scroll_region[1]
+        if content_height <= self.settings_canvas.winfo_height():
+            return None
+        if getattr(event, "num", None) == 4 or getattr(event, "delta", 0) > 0:
+            direction = -1
+        else:
+            direction = 1
+        self.settings_canvas.yview_scroll(direction, "units")
+        return "break"
 
     def _sync_processing_mode_controls(self) -> None:
         if self.processing_mode.get() == PROCESSING_MODE_SOLID:
             self.black_settings_frame.grid_remove()
             self.solid_settings_frame.grid(row=1, column=0, sticky="ew")
+            self.settings_canvas.yview_moveto(0)
+            self._update_settings_scroll_region()
             return
         self.solid_settings_frame.grid_remove()
         self.black_settings_frame.grid(row=1, column=0, sticky="ew")
+        self.settings_canvas.yview_moveto(0)
+        self._update_settings_scroll_region()
 
     def _set_key_color(self, color: str) -> None:
         self.key_color.set(color)

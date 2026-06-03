@@ -292,6 +292,19 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_solid_color_layout_keeps_file_list_browsable(self):
+        app = UnmultApp()
+        try:
+            app.root.geometry("1280x800")
+            app.root.update()
+            app.processing_mode.set(PROCESSING_MODE_SOLID)
+            app._sync_processing_mode_controls()
+            app.root.update_idletasks()
+
+            self.assertGreaterEqual(app.file_list.winfo_height(), 80)
+        finally:
+            self.destroy_app(app)
+
     def test_settings_sliders_use_visible_custom_canvas_tracks(self):
         app = UnmultApp()
         try:
