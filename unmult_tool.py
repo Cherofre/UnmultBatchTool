@@ -495,6 +495,7 @@ class UnmultApp:
         self.preview_display_image: Image.Image | None = None
         self.preview_image_item: int | None = None
         self.preview_backdrop_item: int | None = None
+        self.preview_empty_checker_items: list[int] = []
         self.preview_text_item: int | None = None
         self.preview_message_text = PREVIEW_EMPTY_TEXT
         self.processed_preview_key: tuple[int, UnmultSettings] | None = None
@@ -960,18 +961,6 @@ class UnmultApp:
         )
         self.recursive_checkbutton.grid(row=0, column=2, sticky="w", padx=(0, 12))
         self._toolbar_separator(toolbar).grid(row=0, column=3, sticky="ns", padx=(4, 12))
-        self.reset_settings_button = self._create_button(
-            toolbar,
-            "重置参数",
-            self.reset_settings,
-            width=98,
-            height=34,
-        )
-        self.reset_settings_button.grid(
-            row=0,
-            column=4,
-            padx=(0, 8),
-        )
         self.open_output_dir_button = self._create_button(
             toolbar,
             "打开输出文件夹",
@@ -979,7 +968,7 @@ class UnmultApp:
             width=130,
             height=34,
         )
-        self.open_output_dir_button.grid(row=0, column=5, padx=(0, 8))
+        self.open_output_dir_button.grid(row=0, column=4, padx=(0, 8))
         self.help_button = self._create_button(
             toolbar,
             "使用说明",
@@ -1313,18 +1302,8 @@ class UnmultApp:
 
         header = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=8)
         header.grid(row=0, column=0, sticky="ew", padx=inner_pad, pady=(1, 0))
-        header.columnconfigure(1, weight=1)
+        header.columnconfigure(0, weight=1)
         self.section_headers[title] = header
-
-        accent = tk.Frame(
-            header,
-            width=3,
-            height=16,
-            bg=colors["accent"],
-            bd=0,
-        )
-        accent.grid(row=0, column=0, sticky="w", padx=(0, 8))
-        accent.grid_propagate(False)
 
         title_label = tk.Label(
             header,
@@ -1334,9 +1313,8 @@ class UnmultApp:
             font=fonts["section"],
             anchor="w",
         )
-        title_label.grid(row=0, column=1, sticky="w")
+        title_label.grid(row=0, column=0, sticky="w")
         self.section_title_labels[title] = title_label
-        self.section_accent_rules[title] = accent
 
         body = tk.Frame(section, bg=colors["card_bg"], padx=12, pady=0)
         body.grid(row=1, column=0, sticky="nsew", padx=inner_pad, pady=(0, 12))
@@ -1501,7 +1479,7 @@ class UnmultApp:
 
     def _build_export_section(self, parent, row: int) -> None:
         ttk = self.ttk
-        self.export_section, body = self._create_section(parent, "3. 导出设置", row)
+        self.export_section, body = self._create_section(parent, "导出设置", row)
         body.columnconfigure(0, weight=1)
 
         self._create_label(body, "输出目录", muted=True).grid(
@@ -1586,13 +1564,13 @@ class UnmultApp:
         ttk = self.ttk
         tk = self.tk
         colors = UI_COLORS
-        self.settings_section, viewport = self._create_section(parent, "2. 调整参数", row, sticky="nsew")
+        self.settings_section, viewport = self._create_section(parent, "调整参数", row, sticky="nsew")
         self.settings_section.rowconfigure(1, weight=1)
         self.settings_viewport = viewport
         viewport.rowconfigure(1, weight=1)
         viewport.columnconfigure(0, weight=1)
 
-        self._build_settings_header_actions(self.section_headers["2. 调整参数"])
+        self._build_settings_header_actions(self.section_headers["调整参数"])
         self._build_settings_sticky_bar(viewport)
 
         self.settings_canvas = tk.Canvas(
@@ -1741,9 +1719,9 @@ class UnmultApp:
         actions.grid(row=0, column=2, sticky="e")
         self.save_current_button = self._create_button(
             actions,
-            "保存当前",
+            "保存到当前图",
             self.save_current_settings_to_selected_file,
-            width=76,
+            width=104,
             height=32,
         )
         self.save_current_button.grid(row=0, column=0, padx=(0, 6))
@@ -1754,7 +1732,15 @@ class UnmultApp:
             width=82,
             height=32,
         )
-        self.apply_selected_button.grid(row=0, column=1)
+        self.apply_selected_button.grid(row=0, column=1, padx=(0, 6))
+        self.reset_settings_button = self._create_button(
+            actions,
+            "重置",
+            self.reset_settings,
+            width=62,
+            height=32,
+        )
+        self.reset_settings_button.grid(row=0, column=2)
 
     def _build_settings_sticky_bar(self, parent) -> None:
         tk = self.tk
@@ -1798,7 +1784,7 @@ class UnmultApp:
         colors = UI_COLORS
         self.file_list_section, body = self._create_section(
             parent,
-            "1. 文件列表",
+            "文件列表",
             row,
             sticky="nsew",
         )
@@ -2321,6 +2307,7 @@ class UnmultApp:
                 text=text,
                 state="normal",
             )
+        self._redraw_preview_backdrop()
         self._center_preview_message()
 
     def _center_preview_message(self) -> None:
@@ -2347,6 +2334,40 @@ class UnmultApp:
             ),
         )
         self.preview_canvas.tag_lower(self.preview_backdrop_item)
+        if self.preview_display_image is None:
+            self._draw_preview_empty_material(width, height)
+        else:
+            self._clear_preview_empty_material()
+
+    def _clear_preview_empty_material(self) -> None:
+        if not self.preview_empty_checker_items:
+            return
+        for item in self.preview_empty_checker_items:
+            self.preview_canvas.delete(item)
+        self.preview_empty_checker_items = []
+
+    def _draw_preview_empty_material(self, width: int, height: int) -> None:
+        self._clear_preview_empty_material()
+        inset = 16
+        if width <= inset * 2 or height <= inset * 2:
+            return
+        cell = 34
+        colors = (UI_COLORS["surface"], UI_COLORS["preview_stage_bg"])
+        for y in range(inset, height - inset, cell):
+            for x in range(inset, width - inset, cell):
+                fill = colors[((x - inset) // cell + (y - inset) // cell) % 2]
+                item = self.preview_canvas.create_rectangle(
+                    x,
+                    y,
+                    min(x + cell, width - inset),
+                    min(y + cell, height - inset),
+                    fill=fill,
+                    outline=fill,
+                )
+                self.preview_empty_checker_items.append(item)
+                self.preview_canvas.tag_raise(item, self.preview_backdrop_item)
+        if self.preview_text_item is not None:
+            self.preview_canvas.tag_raise(self.preview_text_item)
 
     def _fit_zoom_for_preview(self) -> float:
         if self.preview_display_image is None:
@@ -2451,6 +2472,7 @@ class UnmultApp:
         if self.preview_display_image is None:
             self._center_preview_message()
             return
+        self._clear_preview_empty_material()
         self._update_preview_zoom_text()
         if self.preview_text_item is not None:
             self.preview_canvas.itemconfigure(self.preview_text_item, state="hidden")
@@ -2927,6 +2949,7 @@ class UnmultApp:
 
     def schedule_preview_update(self, delay: int = 120) -> None:
         if self.preview_source is None:
+            self._redraw_preview_backdrop()
             return
         if self.preview_job is not None:
             self.root.after_cancel(self.preview_job)

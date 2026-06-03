@@ -261,18 +261,21 @@ class UnmultToolTests(unittest.TestCase):
             7,
         )
 
-    def test_section_titles_use_warm_heading_and_orange_accent_rules(self):
+    def test_section_titles_are_plain_workbench_labels_without_step_scaffold(self):
         app = UnmultApp()
         try:
             app.root.update_idletasks()
 
-            self.assertIn("1. 文件列表", app.section_title_labels)
-            title = app.section_title_labels["1. 文件列表"]
-            accent = app.section_accent_rules["1. 文件列表"]
+            self.assertIn("文件列表", app.section_title_labels)
+            self.assertIn("调整参数", app.section_title_labels)
+            self.assertIn("导出设置", app.section_title_labels)
+            self.assertNotIn("1. 文件列表", app.section_title_labels)
+            self.assertFalse(app.section_accent_rules)
 
+            title = app.section_title_labels["文件列表"]
+            self.assertEqual(title.cget("text"), "文件列表")
             self.assertEqual(title.cget("foreground"), UI_COLORS["title_text"])
             self.assertEqual(title.cget("background"), UI_COLORS["card_bg"])
-            self.assertEqual(accent.cget("background"), UI_COLORS["accent"])
         finally:
             self.destroy_app(app)
 
@@ -450,6 +453,18 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_toolbar_keeps_import_focus_and_moves_reset_into_settings(self):
+        app = UnmultApp()
+        try:
+            app.root.update_idletasks()
+
+            self.assertEqual(app.add_files_button.master, app.toolbar)
+            self.assertEqual(app.add_folder_button.master, app.toolbar)
+            self.assertNotEqual(app.reset_settings_button.master, app.toolbar)
+            self.assertEqual(app.reset_settings_button.master, app.settings_header_actions)
+        finally:
+            self.destroy_app(app)
+
     def test_dark_title_bar_is_requested_on_window_startup(self):
         app = UnmultApp()
         try:
@@ -584,7 +599,23 @@ class UnmultToolTests(unittest.TestCase):
             self.assertFalse(hasattr(app.toolbar, "corner_radius"))
             self.assertLessEqual(int(app.toolbar.cget("pady")), 6)
             self.assertEqual(int(app.add_files_button.cget("height")), 34)
-            self.assertEqual(int(app.open_output_dir_button.cget("height")), 34)
+            self.assertEqual(int(app.about_button.cget("height")), 34)
+        finally:
+            self.destroy_app(app)
+
+    def test_empty_preview_uses_inspection_material_instead_of_plain_black(self):
+        app = UnmultApp()
+        try:
+            app.root.update()
+
+            self.assertIsNone(app.preview_display_image)
+            self.assertGreater(len(app.preview_empty_checker_items), 0)
+            checker_fills = {
+                app.preview_canvas.itemcget(item, "fill")
+                for item in app.preview_empty_checker_items
+            }
+            self.assertIn(UI_COLORS["surface"], checker_fills)
+            self.assertIn(UI_COLORS["preview_stage_bg"], checker_fills)
         finally:
             self.destroy_app(app)
 
@@ -617,7 +648,7 @@ class UnmultToolTests(unittest.TestCase):
         try:
             app.root.update()
 
-            settings_header = app.section_headers["2. 调整参数"]
+            settings_header = app.section_headers["调整参数"]
             settings_actions = app.settings_header_actions
             self.assertEqual(app.settings_sticky_bar.master, app.settings_viewport)
             self.assertEqual(app.mode_bar.master, app.settings_sticky_bar)
