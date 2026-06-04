@@ -957,7 +957,7 @@ class UnmultApp:
         )
         self.recursive_checkbutton = self.ttk.Checkbutton(
             toolbar,
-            text="递归子文件夹",
+            text="包含子文件夹",
             variable=self.recursive,
         )
         self.recursive_checkbutton.grid(row=0, column=2, sticky="w", padx=(0, 12))
@@ -1472,6 +1472,94 @@ class UnmultApp:
         redraw()
         return button
 
+    def _create_disclosure(
+        self,
+        parent,
+        text: str,
+        hint: str,
+        variable,
+        command,
+        *,
+        width: int = 260,
+        height: int = 42,
+    ):
+        colors = UI_COLORS
+        canvas = self.tk.Canvas(
+            parent,
+            width=width,
+            height=height,
+            bg=self._visual_background(parent, colors["card_bg"]),
+            bd=0,
+            highlightthickness=0,
+            cursor="hand2",
+            takefocus=True,
+        )
+        canvas.is_disclosure = True
+        canvas.corner_radius = UI_RADII["input"]
+        state = {"bg": colors["surface"], "border": colors["border_soft"]}
+
+        def redraw() -> None:
+            current_width = max(canvas.winfo_width(), width)
+            canvas.delete("all")
+            border = colors["accent"] if canvas.focus_get() == canvas else state["border"]
+            self._create_rounded_rect(
+                canvas,
+                1,
+                1,
+                current_width - 1,
+                height - 1,
+                UI_RADII["input"],
+                fill=state["bg"],
+                outline=border,
+            )
+            chevron = "v" if variable.get() else ">"
+            canvas.chevron_item = canvas.create_text(
+                18,
+                height / 2,
+                text=chevron,
+                fill=colors["accent"],
+                font=UI_FONTS["button"],
+            )
+            canvas.label_item = canvas.create_text(
+                38,
+                14,
+                text=text,
+                fill=colors["text"],
+                font=UI_FONTS["button"],
+                anchor="w",
+            )
+            canvas.hint_item = canvas.create_text(
+                38,
+                29,
+                text=hint,
+                fill=colors["muted_soft"],
+                font=UI_FONTS["small"],
+                anchor="w",
+            )
+
+        def apply_bg(bg: str) -> None:
+            state["bg"] = bg
+            redraw()
+
+        def activate(_event=None) -> str:
+            command()
+            apply_bg(colors["surface_hover"])
+            return "break"
+
+        canvas.redraw_disclosure = redraw
+        canvas.bind("<Configure>", lambda _event: redraw())
+        canvas.bind("<Enter>", lambda _event: apply_bg(colors["surface_hover"]))
+        canvas.bind("<Leave>", lambda _event: apply_bg(colors["surface"]))
+        canvas.bind("<ButtonPress-1>", lambda _event: (apply_bg(colors["border_soft"]), "break")[-1])
+        canvas.bind("<ButtonRelease-1>", activate)
+        canvas.bind("<Return>", activate)
+        canvas.bind("<space>", activate)
+        canvas.bind("<FocusIn>", lambda _event: redraw())
+        canvas.bind("<FocusOut>", lambda _event: redraw())
+        variable.trace_add("write", lambda *_args: redraw())
+        redraw()
+        return canvas
+
     def _build_export_section(self, parent, row: int) -> None:
         ttk = self.ttk
         self.export_section, body = self._create_section(parent, "导出设置", row)
@@ -1698,18 +1786,19 @@ class UnmultApp:
             255,
             3,
         )
-        self.solid_advanced_toggle_button = self._create_button(
+        self.solid_advanced_toggle = self._create_disclosure(
             self.solid_settings_frame,
             "边缘修正",
+            "收边 / 裁切 / 色边净化",
+            self.show_solid_advanced_edges,
             self.toggle_solid_advanced_edges,
-            width=92,
-            height=32,
+            width=270,
         )
-        self.solid_advanced_toggle_button.grid(
+        self.solid_advanced_toggle.grid(
             row=4,
             column=0,
             columnspan=3,
-            sticky="w",
+            sticky="ew",
             pady=(8, 4),
         )
 
@@ -2198,6 +2287,8 @@ class UnmultApp:
             )
         else:
             self.solid_advanced_frame.grid_remove()
+        if hasattr(self, "solid_advanced_toggle"):
+            self.solid_advanced_toggle.redraw_disclosure()
         self._update_settings_scroll_region()
 
     def _update_settings_scroll_region(self, _event=None) -> None:

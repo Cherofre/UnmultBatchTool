@@ -449,7 +449,7 @@ class UnmultToolTests(unittest.TestCase):
 
             self.assertTrue(hasattr(app, "recursive_checkbutton"))
             self.assertEqual(app.recursive_checkbutton.master, app.toolbar)
-            self.assertEqual(app.recursive_checkbutton.cget("text"), "递归子文件夹")
+            self.assertEqual(app.recursive_checkbutton.cget("text"), "包含子文件夹")
         finally:
             self.destroy_app(app)
 
@@ -878,6 +878,21 @@ class UnmultToolTests(unittest.TestCase):
             app.root.update_idletasks()
 
             self.assertEqual(app.solid_advanced_frame.grid_info(), {})
+            self.assertTrue(app.solid_advanced_toggle.is_disclosure)
+            self.assertEqual(
+                app.solid_advanced_toggle.itemcget(
+                    app.solid_advanced_toggle.chevron_item,
+                    "text",
+                ),
+                ">",
+            )
+            self.assertEqual(
+                app.solid_advanced_toggle.itemcget(
+                    app.solid_advanced_toggle.label_item,
+                    "text",
+                ),
+                "边缘修正",
+            )
             self.assertEqual(
                 app.slider_entries_by_label["容差"].master.master,
                 app.solid_settings_frame,
@@ -913,6 +928,13 @@ class UnmultToolTests(unittest.TestCase):
 
             self.assertTrue(app.show_solid_advanced_edges.get())
             self.assertNotEqual(app.solid_advanced_frame.grid_info(), {})
+            self.assertEqual(
+                app.solid_advanced_toggle.itemcget(
+                    app.solid_advanced_toggle.chevron_item,
+                    "text",
+                ),
+                "v",
+            )
             self.assertEqual(app.edge_contract.get(), 1)
             self.assertEqual(app.alpha_cutoff.get(), 12)
             self.assertEqual(app.fringe_cleanup.get(), 100)
