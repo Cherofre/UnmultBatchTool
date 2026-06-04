@@ -11,7 +11,7 @@
    - sidebar splitters and rounded-section corners blend with the panel surface instead of exposing hard black bars
    - main left/right gutter, preview card corners, and the preview black backdrop blend into the workbench surface
    - no separate upload/drop-zone module; drag-and-drop works across the app
-   - `递归子文件夹` moved to the top toolbar
+   - `包含子文件夹` checkbox in the top toolbar
    - Windows dark title bar is requested via DWM on startup
    - bottom status bar replaced by a closable, auto-dismissing floating toast
    - file-list `移除选中` / `清空列表`
@@ -29,8 +29,8 @@
    - pure-color edge cleanup on green/blue background samples
    - numeric entries committing on Enter and on preview/blank-area clicks
    - pure-color mode keeps the file list visible, with the settings area scrolling if needed
-   - Impeccable polish pass: plain section titles, reset moved to settings, checkerboard empty preview, folded pure-color `边缘修正`, and export action hierarchy with `保存并导出当前` as primary
-2. Let the user review the latest screenshot `build/ui-dark-workbench-impeccable-polish.png`.
+   - Impeccable polish pass: plain section titles, reset moved to settings, checkerboard empty preview, disclosure-style pure-color `边缘修正`, and export action hierarchy with `保存并导出当前` as primary
+2. Let the user review the latest screenshot `build/ui-dark-workbench-disclosure-polish.png`.
 3. If more UI polish is requested, start from visual tests near `test_empty_preview_uses_inspection_material_instead_of_plain_black`, `test_solid_color_edge_cleanup_controls_are_collapsed_by_default`, `test_export_section_groups_path_options_and_actions_by_risk`, and `test_export_current_is_primary_and_export_all_is_secondary`.
 4. If the UI is accepted, decide the release path:
    - merge branch back to `master`

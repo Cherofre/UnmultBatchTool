@@ -287,3 +287,11 @@ Status: active
 Decision: Address all critique priority areas in the source UI, but keep the parameter simplification scoped to folding only the pure-color advanced edge cleanup controls. Make `保存并导出当前` the primary export action and demote `导出全部` to secondary.
 
 Reason: The user chose to do all critique items, specifically chose `只折叠高级边缘修正`, and chose `保存并导出当前` as the emphasized action. This preserves the workbench's single-image fine-tuning flow while keeping batch export available.
+
+### 2026-06-04: Prefer plain-language labels and disclosure affordances
+
+Status: active
+
+Decision: Use `包含子文件夹` instead of `递归子文件夹`, and render `边缘修正` as a disclosure row with a chevron and hint text rather than a plain button.
+
+Reason: The user pointed out that non-technical users may not understand `递归`, and that the previous `边缘修正` control did not communicate that more controls were hidden behind it.
