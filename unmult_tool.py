@@ -280,6 +280,15 @@ def parse_hex_color(value: str) -> tuple[int, int, int]:
     )
 
 
+def _dominant_key_channel(r: int, g: int, b: int) -> int | None:
+    channels = (r, g, b)
+    high = max(channels)
+    low = min(channels)
+    if high - low < 32 or channels.count(high) != 1:
+        return None
+    return channels.index(high)
+
+
 def remove_solid_color_background(
     image: Image.Image,
     settings: UnmultSettings,
@@ -294,6 +303,7 @@ def remove_solid_color_background(
     tolerance = _clamp(settings.color_tolerance, 0, 255)
     softness = _clamp(settings.color_softness, 0, 255)
     fringe_cleanup = _clamp(settings.fringe_cleanup, 0, 100) / 100
+    key_channel = _dominant_key_channel(key_r, key_g, key_b)
 
     for y in range(height):
         for x in range(width):
@@ -307,11 +317,45 @@ def remove_solid_color_background(
             else:
                 alpha_float = _clamp((distance - tolerance) / softness, 0, 1)
 
+            used_spill_alpha = False
+            if (
+                key_channel is not None
+                and fringe_cleanup > 0
+                and alpha_float >= 0.999
+            ):
+                channels = [r, g, b]
+                key_value = channels[key_channel]
+                other_max = max(
+                    channels[index]
+                    for index in range(3)
+                    if index != key_channel
+                )
+                if key_value - other_max > tolerance:
+                    chroma_alpha = _clamp(other_max / key_value, 0, 1)
+                    spill_alpha = 1 - (1 - chroma_alpha) * fringe_cleanup
+                    if spill_alpha < alpha_float:
+                        alpha_float = spill_alpha
+                        used_spill_alpha = True
+
             alpha = int(round(alpha_float * existing_alpha))
             if alpha <= 0:
                 out_pixels[x, y] = (0, 0, 0, 0)
             else:
-                if alpha_float < 0.999 and fringe_cleanup > 0:
+                if used_spill_alpha:
+                    channels = [r, g, b]
+                    other_max = max(
+                        channels[index]
+                        for index in range(3)
+                        if index != key_channel
+                    )
+                    channels[key_channel] = int(
+                        round(
+                            channels[key_channel]
+                            + (other_max - channels[key_channel]) * fringe_cleanup
+                        )
+                    )
+                    r, g, b = channels
+                elif alpha_float < 0.999 and fringe_cleanup > 0:
                     inverse_alpha = 1 / max(alpha_float, 0.001)
                     clean_r = _clamp((r - key_r * (1 - alpha_float)) * inverse_alpha, 0, 255)
                     clean_g = _clamp((g - key_g * (1 - alpha_float)) * inverse_alpha, 0, 255)
@@ -1949,6 +1993,7 @@ class UnmultApp:
             width=34,
             height=7,
             selectmode="extended",
+            exportselection=False,
             bg=colors["surface"],
             fg=colors["text"],
             selectbackground=colors["selection"],
@@ -3250,9 +3295,13 @@ class UnmultApp:
 
     def selected_file_index(self) -> int | None:
         selected = self.file_list.curselection()
-        if not selected:
-            return None
-        index = selected[0]
+        if selected:
+            index = selected[0]
+        else:
+            try:
+                index = self.file_list.index("active")
+            except self.tk.TclError:
+                return None
         if index >= len(self.files):
             return None
         return index

@@ -303,3 +303,19 @@ Status: active
 Decision: Treat rounded numeric entry shells as part of the active setting editor, and make slider/numeric-entry preview refreshes redraw the processed image without resetting preview zoom, pan, or manual-fit state.
 
 Reason: Artists need to zoom into an edge and adjust parameters in place. Clicking inside the rounded number field should not be interpreted as leaving the editor, and parameter updates should not refit the canvas unless the user explicitly switches image or asks to fit.
+
+### 2026-06-04: Keep file selection independent from text selection
+
+Status: active
+
+Decision: Set the file list `exportselection` to false and use the active row as a fallback when list selection is temporarily empty.
+
+Reason: Tk listboxes can export their selected row to the same selection mechanism used by entry text selection. Drag-selecting numbers can therefore clear the file-list selection and make the app fall back to the first file.
+
+### 2026-06-04: Suppress key-colored halos before using hard edge contraction
+
+Status: active
+
+Decision: For solid-color removal, use `色边净化` to suppress alpha and neutralize the key channel on strongly key-dominant dark halo pixels that distance-based matching misses. Keep `收边` as an optional hard alpha contraction rather than the primary way to remove residual green/blue edges.
+
+Reason: High `收边` is a MinFilter-style alpha erosion and will eat thin art details. The user's sample shows dark green spill left by semi-transparent edges, which is better handled by key-hue spill suppression than by cutting more of the silhouette.

@@ -1,6 +1,6 @@
 ## Now
 
-1. Let the user manually verify the latest interaction fix on branch `codex/dark-workbench-ui`: drag-select text inside a numeric value box without switching素材, zoom/pan into an image, then adjust sliders or press Enter in a numeric box and confirm the viewport stays in place.
+1. Let the user manually verify the latest interaction and pure-color fixes on branch `codex/dark-workbench-ui`: drag-select text inside a numeric value box without switching素材, zoom/pan into an image, then adjust sliders or press Enter in a numeric box and confirm the viewport stays in place. For the attached green-background sample, try `收边=0` or low values first and rely on `色边净化` to suppress the dark green halo.
 2. Let the user visually review the polished source UI on branch `codex/dark-workbench-ui`:
    - new app name `透明批处理工具`
    - clearer Microsoft YaHei UI text, brighter muted text, warm title color, and orange section accent rules
@@ -44,6 +44,7 @@
 Start here: `unmult_tool.py`, especially `UnmultApp._build_ui`, `_build_toolbar`, `_build_settings_section`, `_build_settings_sticky_bar`, `_build_toast`, `show_toast`, `process_image`, `remove_solid_color_background`, and the context-menu methods.
 For preview layout/zoom/pan, start at `UnmultApp._build_preview_area`, `_display_preview_image`, `zoom_preview`, `fit_preview_to_canvas`, and `_drag_preview_pan`.
 For the latest numeric-entry/zoom fix, start at `UnmultApp._commit_setting_entry_on_click`, `_is_setting_entry_click_target`, `_add_slider`, and `_run_scheduled_preview_update`.
+For the latest selection/halo fix, start at `UnmultApp._build_file_list_section`, `UnmultApp.selected_file_index`, `_dominant_key_channel`, and `remove_solid_color_background`.
 
 Do not redo:
 - Source reconstruction from `UnmultBatchTool.exe`.
@@ -73,10 +74,13 @@ Do not redo:
 - The main left/right splitter and right workspace now use `panel_bg`, and the preview Canvas uses a rounded black backdrop over the stage background to soften the preview corners.
 - The preview surface already has a dark stage/well around the black canvas.
 - Numeric value entry shells are now treated as part of the active editor, and parameter preview refreshes preserve manual zoom/pan.
+- The file list now keeps its own selection while text is selected in numeric entries, and selected-file lookup uses the active list row as a fallback.
+- Pure-color mode now suppresses strongly key-colored dark halos through `色边净化` instead of relying on high `收边`.
 
 Verify next:
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
 - Latest interaction regression verification passed 3 focused tests, all 86 unit tests, `python -m py_compile unmult_tool.py`, `git diff --check` except CRLF warnings, and a GUI init smoke.
+- Latest file-selection and key-halo verification passed focused regression tests, all 89 unit tests, `python -m py_compile unmult_tool.py`, and `git diff --check` except CRLF warnings.
 - Current latest verification already passed 77 unit tests, direct `python -m py_compile unmult_tool.py`, diff check, and screenshot review for `build/ui-dark-workbench-gutter-corners-blended.png`.
 - For critique-only documentation changes, rerun `git diff --check` and confirm `.impeccable/critique` snapshot plus `PRODUCT.md` are present.
 - Latest UI implementation verification passed 83 unit tests, direct `python -m py_compile unmult_tool.py`, `git diff --check` except CRLF warnings, and screenshot review for `build/ui-dark-workbench-impeccable-polish.png`.

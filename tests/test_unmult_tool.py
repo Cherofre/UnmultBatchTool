@@ -169,6 +169,27 @@ class UnmultToolTests(unittest.TestCase):
         self.assertGreaterEqual(r, 20)
         self.assertGreaterEqual(b, 20)
 
+    def test_process_image_suppresses_dark_key_halo_without_edge_contract(self):
+        image = Image.new("RGBA", (2, 1))
+        image.putpixel((0, 0), (0, 86, 0, 255))
+        image.putpixel((1, 0), (74, 76, 75, 255))
+        settings = UnmultSettings(
+            processing_mode="solid",
+            key_color="#00ff00",
+            color_tolerance=24,
+            color_softness=32,
+            edge_contract=0,
+            alpha_cutoff=0,
+            fringe_cleanup=100,
+        )
+
+        output = unmult_tool.process_image(image, settings)
+
+        halo_r, halo_g, halo_b, halo_alpha = output.getpixel((0, 0))
+        self.assertLess(halo_alpha, 32)
+        self.assertLessEqual(halo_g, max(halo_r, halo_b) + 2)
+        self.assertEqual(output.getpixel((1, 0)), (74, 76, 75, 255))
+
     def test_process_image_cuts_low_alpha_solid_color_edges(self):
         image = Image.new("RGBA", (2, 1))
         image.putpixel((0, 0), (0, 235, 0, 255))
@@ -878,6 +899,32 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(app.black_point.get(), 0)
             self.assertEqual(app.file_list.curselection(), (1,))
             self.assertEqual(app.preview_position.get(), "2 / 2")
+        finally:
+            self.destroy_app(app)
+
+    def test_file_list_selection_is_not_exported_to_text_selection(self):
+        app = UnmultApp()
+        try:
+            app.files = [Path("first.png"), Path("second.png")]
+            app.refresh_file_list()
+            app.file_list.selection_set(1)
+            app.file_list.activate(1)
+            app._update_preview_position()
+
+            self.assertEqual(app.file_list.cget("exportselection"), 0)
+        finally:
+            self.destroy_app(app)
+
+    def test_selected_file_uses_active_row_when_selection_temporarily_clears(self):
+        app = UnmultApp()
+        try:
+            app.files = [Path("first.png"), Path("second.png")]
+            app.refresh_file_list()
+            app.file_list.selection_set(1)
+            app.file_list.activate(1)
+            app.file_list.selection_clear(0, app.tk.END)
+
+            self.assertEqual(app.selected_file(), Path("second.png"))
         finally:
             self.destroy_app(app)
 
