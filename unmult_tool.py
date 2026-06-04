@@ -2358,9 +2358,17 @@ class UnmultApp:
         if committer is not None:
             committer()
 
+    def _is_setting_entry_click_target(self, widget) -> bool:
+        if widget in self.slider_entry_committers:
+            return True
+        for shell in self.slider_entry_shells_by_label.values():
+            if widget is shell:
+                return True
+        return False
+
     def _commit_setting_entry_on_click(self, event) -> None:
         entry = self._active_setting_value_entry()
-        if entry is not None and event.widget is not entry:
+        if entry is not None and not self._is_setting_entry_click_target(event.widget):
             self._commit_active_setting_entry()
 
     def _build_file_list_context_menu(self) -> None:
@@ -2792,7 +2800,7 @@ class UnmultApp:
             else:
                 variable.set(round(clamped, 3))
             value_text.set(formatted_value())
-            self.update_preview()
+            self.update_preview(reset_view=False)
             return "break"
 
         variable.trace_add("write", refresh_entry)
@@ -3098,7 +3106,7 @@ class UnmultApp:
 
     def _run_scheduled_preview_update(self) -> None:
         self.preview_job = None
-        self.update_preview()
+        self.update_preview(reset_view=False)
 
     def settings(self) -> UnmultSettings:
         white_point = max(self.white_point.get(), self.black_point.get() + 1)

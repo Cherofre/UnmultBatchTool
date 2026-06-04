@@ -55,6 +55,7 @@ Current state:
 - Added Impeccable product context in `PRODUCT.md` and ran an independent UI critique for the current Tkinter workbench. The critique scored the current UI at 24/40, with P1 issues in export layout density and pure-color parameter overload.
 - Applied the Impeccable critique selections from the user: all priority UI polish items were addressed, only the pure-color advanced edge cleanup controls were folded, and `保存并导出当前` is now the emphasized export action. Section titles no longer use numeric scaffolding or orange side bars, `重置` moved into the settings header, the empty preview shows a low-contrast checker inspection surface, pure-color edge correction is collapsed behind `边缘修正`, and export settings are split into path/options/action groups.
 - Renamed the toolbar recursion checkbox from `递归子文件夹` to the clearer `包含子文件夹`, and changed `边缘修正` from a button-like control into a disclosure row with a chevron, title, and hint text so users recognize it can expand.
+- Fixed two zoomed-inspection interaction regressions: dragging/selecting text inside rounded numeric entry shells no longer commits the value or changes the current file selection, and slider/number-entry preview refreshes preserve the current preview zoom, pan, and manual-fit state.
 
 Verification evidence:
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
@@ -111,11 +112,12 @@ Verification evidence:
 - Impeccable critique checkpoint: `context.mjs` required `PRODUCT.md`, so product context was added; two independent assessments ran, deterministic scan `node C:/Users/mumengfei/.codex/skills/impeccable/scripts/detect.mjs --json unmult_tool.py` returned `[]` with exit code 0 but limited Tkinter coverage, screenshot fallback used `build/ui-dark-workbench-gutter-corners-blended.png`, and snapshot was written to `.impeccable/critique/2026-06-03T17-09-07Z__unmult-tool-py.md`.
 - Impeccable UI polish implementation: stage 1 red tests covered plain workbench section labels, moving reset into settings, and empty preview material; after implementation `python -m unittest tests.test_unmult_tool` ran 79 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except CRLF warnings. Stage 2 red tests covered collapsed solid-color advanced edge controls; after implementation 81 tests passed plus py_compile and diff check. Stage 3 red tests covered grouped export path/options/actions and primary current export; after implementation 83 tests passed plus py_compile and diff check. Final screenshot captured `build/ui-dark-workbench-impeccable-polish.png`.
 - Disclosure copy polish: red tests first failed because the toolbar still said `递归子文件夹` and `边缘修正` was still just a button; after implementation `python -m unittest tests.test_unmult_tool` ran 83 tests and passed, `python -m py_compile unmult_tool.py` passed, and `git diff --check` passed except CRLF warnings. Screenshot review captured `build/ui-dark-workbench-disclosure-polish.png`.
+- Numeric-entry and zoom preservation fix: focused red tests first failed with black point committing from an entry-shell click and preview zoom resetting from `2.25`/`1.8` to `1.0`; after implementation the 3 focused tests passed, `python -m unittest tests.test_unmult_tool` ran 86 tests and passed, `python -m py_compile unmult_tool.py` passed, `git diff --check` passed except CRLF warnings, and GUI smoke confirmed title `透明批处理工具`, drag/drop token availability, 8 sliders, and initialized zoom text.
 
 Dirty state:
 - Work is now on branch `codex/dark-workbench-ui`.
 - Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6`, rounded UI commit `bafb76a`, import-panel cleanup commit `d829e5d`, floating toast/sticky settings commit `0abac52`, settings action hierarchy commit `65113bc`, airier resizable layout commit `55fe563`, sidebar split blending commit `b59b997`, main gutter/preview corner blending commit `66c1a7c`, Impeccable context commit `4ec04ad`, Impeccable UI polish commits `f3ef8ad`, `f79fab4`, `62f67fa`, and disclosure/copy polish commit `d907f65`; it has not been pushed.
-- Current dirty state is documentation-only until this implementation checkpoint is committed.
+- After the numeric-entry/zoom preservation checkpoint is committed, the tracked working tree should be clean.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:
@@ -127,3 +129,4 @@ Known risks:
 - Pure-color removal is basic color-keying: it can remove subject areas close to the key color and does not do advanced despill or semantic matting. Strong `收边` can also eat thin details.
 - Preview processing can still be heavy for large images because image processing preview computation runs in the Tk main thread.
 - Full visual/manual review by the user is still needed because automated checks cannot judge final polish.
+- `project-ledger-loop` health check reports missing `AGENTS.md`; this session received the AGENTS instructions from the user context, and the file was not recreated because those instructions say not to edit `AGENTS.md` unless explicitly requested.

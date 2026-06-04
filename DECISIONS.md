@@ -295,3 +295,11 @@ Status: active
 Decision: Use `包含子文件夹` instead of `递归子文件夹`, and render `边缘修正` as a disclosure row with a chevron and hint text rather than a plain button.
 
 Reason: The user pointed out that non-technical users may not understand `递归`, and that the previous `边缘修正` control did not communicate that more controls were hidden behind it.
+
+### 2026-06-04: Preserve viewport during parameter edits
+
+Status: active
+
+Decision: Treat rounded numeric entry shells as part of the active setting editor, and make slider/numeric-entry preview refreshes redraw the processed image without resetting preview zoom, pan, or manual-fit state.
+
+Reason: Artists need to zoom into an edge and adjust parameters in place. Clicking inside the rounded number field should not be interpreted as leaving the editor, and parameter updates should not refit the canvas unless the user explicitly switches image or asks to fit.

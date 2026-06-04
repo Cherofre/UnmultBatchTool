@@ -1,6 +1,7 @@
 ## Now
 
-1. Let the user visually review the polished source UI on branch `codex/dark-workbench-ui`:
+1. Let the user manually verify the latest interaction fix on branch `codex/dark-workbench-ui`: drag-select text inside a numeric value box without switching素材, zoom/pan into an image, then adjust sliders or press Enter in a numeric box and confirm the viewport stays in place.
+2. Let the user visually review the polished source UI on branch `codex/dark-workbench-ui`:
    - new app name `透明批处理工具`
    - clearer Microsoft YaHei UI text, brighter muted text, warm title color, and orange section accent rules
    - arrowless slim dark scrollbars in the file list and settings panel
@@ -30,18 +31,19 @@
    - numeric entries committing on Enter and on preview/blank-area clicks
    - pure-color mode keeps the file list visible, with the settings area scrolling if needed
    - Impeccable polish pass: plain section titles, reset moved to settings, checkerboard empty preview, disclosure-style pure-color `边缘修正`, and export action hierarchy with `保存并导出当前` as primary
-2. Let the user review the latest screenshot `build/ui-dark-workbench-disclosure-polish.png`.
-3. If more UI polish is requested, start from visual tests near `test_empty_preview_uses_inspection_material_instead_of_plain_black`, `test_solid_color_edge_cleanup_controls_are_collapsed_by_default`, `test_export_section_groups_path_options_and_actions_by_risk`, and `test_export_current_is_primary_and_export_all_is_secondary`.
-4. If the UI is accepted, decide the release path:
+3. Let the user review the latest screenshot `build/ui-dark-workbench-disclosure-polish.png`.
+4. If more UI polish is requested, start from visual tests near `test_empty_preview_uses_inspection_material_instead_of_plain_black`, `test_solid_color_edge_cleanup_controls_are_collapsed_by_default`, `test_export_section_groups_path_options_and_actions_by_risk`, and `test_export_current_is_primary_and_export_all_is_secondary`.
+5. If the UI is accepted, decide the release path:
    - merge branch back to `master`
    - rebuild exe with PyInstaller including `assets/app-logo.png`
    - publish a follow-up release/tag
-5. Keep DDS deferred unless the user explicitly resumes it.
+6. Keep DDS deferred unless the user explicitly resumes it.
 
 ## Handoff Notes
 
 Start here: `unmult_tool.py`, especially `UnmultApp._build_ui`, `_build_toolbar`, `_build_settings_section`, `_build_settings_sticky_bar`, `_build_toast`, `show_toast`, `process_image`, `remove_solid_color_background`, and the context-menu methods.
 For preview layout/zoom/pan, start at `UnmultApp._build_preview_area`, `_display_preview_image`, `zoom_preview`, `fit_preview_to_canvas`, and `_drag_preview_pan`.
+For the latest numeric-entry/zoom fix, start at `UnmultApp._commit_setting_entry_on_click`, `_is_setting_entry_click_target`, `_add_slider`, and `_run_scheduled_preview_update`.
 
 Do not redo:
 - Source reconstruction from `UnmultBatchTool.exe`.
@@ -70,9 +72,11 @@ Do not redo:
 - The sidebar splitter and pane backgrounds now use `panel_bg`, avoiding hard `app_bg` black bars around rounded file/settings cards.
 - The main left/right splitter and right workspace now use `panel_bg`, and the preview Canvas uses a rounded black backdrop over the stage background to soften the preview corners.
 - The preview surface already has a dark stage/well around the black canvas.
+- Numeric value entry shells are now treated as part of the active editor, and parameter preview refreshes preserve manual zoom/pan.
 
 Verify next:
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
+- Latest interaction regression verification passed 3 focused tests, all 86 unit tests, `python -m py_compile unmult_tool.py`, `git diff --check` except CRLF warnings, and a GUI init smoke.
 - Current latest verification already passed 77 unit tests, direct `python -m py_compile unmult_tool.py`, diff check, and screenshot review for `build/ui-dark-workbench-gutter-corners-blended.png`.
 - For critique-only documentation changes, rerun `git diff --check` and confirm `.impeccable/critique` snapshot plus `PRODUCT.md` are present.
 - Latest UI implementation verification passed 83 unit tests, direct `python -m py_compile unmult_tool.py`, `git diff --check` except CRLF warnings, and screenshot review for `build/ui-dark-workbench-impeccable-polish.png`.

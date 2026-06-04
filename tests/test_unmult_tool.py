@@ -858,6 +858,82 @@ class UnmultToolTests(unittest.TestCase):
         finally:
             self.destroy_app(app)
 
+    def test_slider_value_entry_shell_click_does_not_commit_or_change_selection(self):
+        app = UnmultApp()
+        try:
+            app.files = [Path("first.png"), Path("second.png")]
+            app.refresh_file_list()
+            app.file_list.selection_set(1)
+            app.file_list.activate(1)
+            app._update_preview_position()
+            entry = app.slider_entries_by_label["黑场"]
+            shell = app.slider_entry_shells_by_label["黑场"]
+            entry.event_generate("<FocusIn>")
+            entry.delete(0, app.tk.END)
+            entry.insert(0, "42")
+            app.root.update()
+
+            app._commit_setting_entry_on_click(SimpleNamespace(widget=shell))
+
+            self.assertEqual(app.black_point.get(), 0)
+            self.assertEqual(app.file_list.curselection(), (1,))
+            self.assertEqual(app.preview_position.get(), "2 / 2")
+        finally:
+            self.destroy_app(app)
+
+    def test_slider_entry_commit_preserves_zoom_and_pan(self):
+        app = UnmultApp()
+        try:
+            app.preview_canvas.configure(width=240, height=160)
+            app.preview_source = Image.new("RGBA", (400, 240), (40, 60, 80, 255))
+            app.update_preview(reset_view=True)
+            app.preview_zoom.set(2.25)
+            app.preview_pan = (31, -17)
+            app.preview_fit_mode = False
+            app._draw_preview_canvas()
+
+            entry = app.slider_entries_by_label["黑场"]
+            entry.focus_force()
+            app.root.update()
+            entry.delete(0, app.tk.END)
+            entry.insert(0, "18")
+            entry.event_generate("<Return>")
+            app.root.update()
+
+            self.assertEqual(app.black_point.get(), 18)
+            self.assertAlmostEqual(app.preview_zoom.get(), 2.25)
+            self.assertEqual(app.preview_pan, (31, -17))
+            self.assertFalse(app.preview_fit_mode)
+        finally:
+            self.destroy_app(app)
+
+    def test_slider_drag_preview_update_preserves_zoom_and_pan(self):
+        app = UnmultApp()
+        try:
+            app.preview_canvas.configure(width=240, height=160)
+            app.preview_source = Image.new("RGBA", (400, 240), (40, 60, 80, 255))
+            app.update_preview(reset_view=True)
+            app.preview_zoom.set(1.8)
+            app.preview_pan = (-23, 19)
+            app.preview_fit_mode = False
+            app._draw_preview_canvas()
+            slider = app.slider_canvases[0]
+            slider.configure(width=220)
+            app.root.update()
+
+            slider.event_generate("<Button-1>", x=96, y=14)
+            self.assertIsNotNone(app.preview_job)
+            app.root.after_cancel(app.preview_job)
+            app._run_scheduled_preview_update()
+            app.root.update()
+
+            self.assertNotEqual(app.black_point.get(), 0)
+            self.assertAlmostEqual(app.preview_zoom.get(), 1.8)
+            self.assertEqual(app.preview_pan, (-23, 19))
+            self.assertFalse(app.preview_fit_mode)
+        finally:
+            self.destroy_app(app)
+
     def test_processing_mode_switches_visible_settings_group(self):
         app = UnmultApp()
         try:
