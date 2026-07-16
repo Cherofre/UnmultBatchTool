@@ -1,52 +1,21 @@
 ## Now
 
-1. Let the user manually verify the latest interaction and pure-color fixes on branch `codex/dark-workbench-ui`: drag-select text inside a numeric value box without switching素材, zoom/pan into an image, then adjust sliders or press Enter in a numeric box and confirm the viewport stays in place. For the attached green-background sample, try `收边=0` or low values first and rely on `色边净化` to suppress the dark green halo.
-2. Let the user visually review the polished source UI on branch `codex/dark-workbench-ui`:
-   - new app name `透明批处理工具`
-   - clearer Microsoft YaHei UI text, brighter muted text, warm title color, and orange section accent rules
-   - arrowless slim dark scrollbars in the file list and settings panel
-   - flat dark square zoom controls aligned beside `对比`
-   - rounded toolbar/buttons, section shells, file-list shell, entry shells, mode/background toggles, and export controls
-   - lightweight top command rail instead of a full-width rounded toolbar card
-   - draggable left/right main split and draggable file-list/settings sidebar split
-   - sidebar splitters and rounded-section corners blend with the panel surface instead of exposing hard black bars
-   - main left/right gutter, preview card corners, and the preview black backdrop blend into the workbench surface
-   - no separate upload/drop-zone module; drag-and-drop works across the app
-   - `包含子文件夹` checkbox in the top toolbar
-   - Windows dark title bar is requested via DWM on startup
-   - bottom status bar replaced by a closable, auto-dismissing floating toast
-   - file-list `移除选中` / `清空列表`
-   - file-list and preview right-click menus
-   - top `打开输出文件夹`
-   - black vs pure-color mode switching
-   - sticky settings mode strip contains only `黑底` / `纯色`
-   - smaller `保存当前` / `套用选中` actions sit in the `2. 调整参数` title row
-   - dark orange workbench theme and generated app logo
-   - file-list `[未保存]`/`[已保存]` and `[黑底]`/`[纯色]` labels
-   - `保存当前`, `套用选中`, `保存并导出当前`, `导出全部`
-   - settings panel receives most extra vertical space when the window grows
-   - preview canvas mouse-wheel zoom, left-button pan, and themed zoom controls aligned beside `对比`
-   - preview canvas sits inside a dark stage/well instead of directly on the app background
-   - pure-color edge cleanup on green/blue background samples
-   - numeric entries committing on Enter and on preview/blank-area clicks
-   - pure-color mode keeps the file list visible, with the settings area scrolling if needed
-   - Impeccable polish pass: plain section titles, reset moved to settings, checkerboard empty preview, disclosure-style pure-color `边缘修正`, and export action hierarchy with `保存并导出当前` as primary
-3. Let the user review the latest screenshot `build/ui-dark-workbench-disclosure-polish.png`.
-4. If more UI polish is requested, start from visual tests near `test_empty_preview_uses_inspection_material_instead_of_plain_black`, `test_solid_color_edge_cleanup_controls_are_collapsed_by_default`, `test_export_section_groups_path_options_and_actions_by_risk`, and `test_export_current_is_primary_and_export_all_is_secondary`.
-5. If the UI is accepted, decide the release path:
-   - merge branch back to `master`
-   - rebuild exe with PyInstaller including `assets/app-logo.png`
-   - publish a follow-up release/tag
-6. Keep DDS deferred unless the user explicitly resumes it.
+1. Review the release-readiness findings in `docs/reviews/2026-07-16-release-readiness.md` and the public-facing notes in `docs/releases/v1.1.0.md`.
+2. Decide the remaining owner-level release gate: project `LICENSE` policy. The user has accepted the unsigned Windows executable for `v1.1.0`.
+3. On a clean Windows x64 machine, manually smoke the candidate ZIP: launch, observe any SmartScreen warning, import PNG, black-background export, pure-color export, mixed saved settings, About/update check, and drag-and-drop.
+4. Only after explicit user authorization, follow `RELEASE_CHECKLIST.md` to merge/push the branch, create/push `v1.1.0`, and upload the versioned exe/ZIP/checksum assets.
+5. Keep DDS deferred. Treat atomic output replacement/cancellation and further preview-thread performance work as separate hardening tasks, not blockers hidden inside this release.
 
 ## Handoff Notes
 
-Start here: `unmult_tool.py`, especially `UnmultApp._build_ui`, `_build_toolbar`, `_build_settings_section`, `_build_settings_sticky_bar`, `_build_toast`, `show_toast`, `process_image`, `remove_solid_color_background`, and the context-menu methods.
+Start here: `RELEASE_CHECKLIST.md`, `scripts/build_release.ps1`, `docs/reviews/2026-07-16-release-readiness.md`, and `docs/releases/v1.1.0.md`.
+For the thread-safety fixes, start at `UnmultApp.check_for_updates`, `UnmultApp.start_batch`, and `UnmultApp._poll_worker_queue` in `unmult_tool.py`.
 For preview layout/zoom/pan, start at `UnmultApp._build_preview_area`, `_display_preview_image`, `zoom_preview`, `fit_preview_to_canvas`, and `_drag_preview_pan`.
 For the latest numeric-entry/zoom fix, start at `UnmultApp._commit_setting_entry_on_click`, `_is_setting_entry_click_target`, `_add_slider`, and `_run_scheduled_preview_update`.
 For the latest selection/halo fix, start at `UnmultApp._build_file_list_section`, `UnmultApp.selected_file_index`, `_dominant_key_channel`, and `remove_solid_color_background`.
 
 Do not redo:
+- Repository-wide release-readiness review, Pillow OSV check, v1.1.0 version bump, dependency pinning, release script, release notes, or checksum packaging.
 - Source reconstruction from `UnmultBatchTool.exe`.
 - Drag-and-drop support wiring.
 - Preview debouncing/downsampling fix.
@@ -78,6 +47,8 @@ Do not redo:
 - Pure-color mode now suppresses strongly key-colored dark halos through `色边净化` instead of relying on high `收边`.
 
 Verify next:
+- Current release-prep verification passed 91 tests in the Pillow 12.3.0 isolated environment, `py_compile`, `pip check`, package archive checks, packaged CLI processing, packaged GUI startup, version metadata inspection, and checksum comparison.
+- For a final upload candidate, run `powershell -ExecutionPolicy Bypass -File .\scripts\build_release.ps1 -GuiSmoke` from a clean committed tree; do not use the dirty-tree candidate as the public asset.
 - If code changes again, rerun `python -m unittest tests.test_unmult_tool`, `python -m py_compile unmult_tool.py`, `git diff --check`, and a GUI screenshot/smoke pass.
 - Latest interaction regression verification passed 3 focused tests, all 86 unit tests, `python -m py_compile unmult_tool.py`, `git diff --check` except CRLF warnings, and a GUI init smoke.
 - Latest file-selection and key-halo verification passed focused regression tests, all 89 unit tests, `python -m py_compile unmult_tool.py`, and `git diff --check` except CRLF warnings.
@@ -92,7 +63,9 @@ Verify next:
 - For mixed-mode batch, manually save one black-background file and one pure-color file, then run `导出全部` and verify each uses its saved mode.
 
 Do not claim:
-- The release exe does not contain this branch's changes until a new exe is packaged and uploaded.
+- `v1.1.0` is public or installed remotely; no merge, push, tag, or GitHub Release was performed in this preparation task.
+- The executable is signed; current Authenticode status is `NotSigned`.
+- The repository has an owner-approved license; no project `LICENSE` exists yet.
 - Pure-color mode is advanced matting; it is basic key-color removal with tolerance and softness.
 - Pure-color edge cleanup is lossless; aggressive `收边`/裁切 can shrink thin semi-transparent details.
 - UI/logo are accepted by the user until they visually review them.

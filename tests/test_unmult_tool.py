@@ -46,7 +46,7 @@ class UnmultToolTests(unittest.TestCase):
         self.assertEqual(paths, [Path("D:/素材/a b.png"), Path("D:/素材/c.png")])
 
     def test_app_version_is_release_version(self):
-        self.assertEqual(APP_VERSION, "1.0.0")
+        self.assertEqual(APP_VERSION, "1.1.0")
 
     def test_is_newer_version_normalizes_release_tags(self):
         self.assertTrue(is_newer_version("v1.0.1", "1.0.0"))
@@ -73,6 +73,28 @@ class UnmultToolTests(unittest.TestCase):
 
         self.assertEqual(title, "已是最新版本")
         self.assertIn("1.0.0", message)
+
+    def test_check_for_updates_queues_result_for_main_thread(self):
+        class ImmediateThread:
+            def __init__(self, target, daemon):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+        app = UnmultApp()
+        try:
+            with patch("unmult_tool.threading.Thread", ImmediateThread), patch(
+                "unmult_tool.check_update_status",
+                return_value=("发现新版本", "可下载 v1.2.0"),
+            ):
+                app.check_for_updates()
+
+            kind, payload = app.worker_queue.get_nowait()
+            self.assertEqual(kind, "update_result")
+            self.assertEqual(payload, ("发现新版本", "可下载 v1.2.0"))
+        finally:
+            self.destroy_app(app)
 
     def test_make_preview_source_downsamples_large_images_without_mutating_original(self):
         image = Image.new("RGBA", (3000, 1200), (128, 64, 32, 255))
@@ -1235,6 +1257,45 @@ class UnmultToolTests(unittest.TestCase):
             self.assertEqual(messages[-1][0], "done")
             self.assertIn("成功 1", messages[-1][1])
             self.assertIn("失败 1", messages[-1][1])
+        finally:
+            self.destroy_app(app)
+
+    def test_start_batch_snapshots_settings_before_worker_starts(self):
+        class ImmediateThread:
+            started = False
+
+            def __init__(self, target, daemon):
+                self.target = target
+
+            def start(self):
+                type(self).started = True
+                self.target()
+
+        app = UnmultApp()
+        try:
+            image_path = Path("demo.png")
+            app.files = [image_path]
+
+            def read_settings(path):
+                self.assertFalse(ImmediateThread.started)
+                self.assertEqual(path, image_path)
+                return UnmultSettings(black_point=9)
+
+            with patch.object(
+                app,
+                "settings_for_file",
+                side_effect=read_settings,
+            ) as settings_reader, patch(
+                "unmult_tool.threading.Thread",
+                ImmediateThread,
+            ), patch(
+                "unmult_tool.process_images",
+                return_value=[Path("demo_unmult.png")],
+            ) as process:
+                app.start_batch()
+
+            settings_reader.assert_called_once_with(image_path)
+            self.assertEqual(process.call_args.args[2].black_point, 9)
         finally:
             self.destroy_app(app)
 

@@ -1,5 +1,47 @@
 ## Active Decisions
 
+### 2026-07-17: Publish v1.1.0 without Authenticode signing
+
+Status: active
+
+Decision: Accept and publish the Windows `v1.1.0` executable with Authenticode status `NotSigned`. Keep the unsigned/SmartScreen warning visible in release documentation and build metadata.
+
+Reason: The user explicitly accepted the unsigned executable on 2026-07-17. Code signing is therefore no longer a release gate for v1.1.0.
+
+### 2026-07-16: Prepare the next feature release as v1.1.0
+
+Status: active
+
+Decision: Set `APP_VERSION` and release documentation to `1.1.0`; keep public `v1.0.0` untouched until the user explicitly authorizes merge, push, tag, and GitHub Release creation.
+
+Reason: The current branch contains substantial compatible features beyond the already-published 1.0.0 line, so a minor-version release is the smallest correct version step.
+
+### 2026-07-16: Require Pillow 12.3.0 for release builds
+
+Status: active
+
+Decision: Pin runtime/build Pillow to `12.3.0` and do not publish a candidate built with `12.2.0` or older.
+
+Reason: OSV returned eight 2026 advisories for Pillow 12.2.0, all fixed in 12.3.0; an image-processing tool accepts untrusted image inputs and should not knowingly ship the affected decoder version.
+
+### 2026-07-16: Use an isolated, audited Windows release script
+
+Status: active
+
+Decision: Build Windows x64 candidates with `scripts/build_release.ps1` and `requirements-build.txt`. The script must include the app logo and Windows version metadata, rely on the platform-specific tkinterdnd2 hook instead of `--collect-all`, collect license texts, run package smokes, and emit versioned exe/ZIP/SHA-256 assets.
+
+Reason: The ignored local spec files are not reproducible repository configuration, the old command omitted `assets/app-logo.png`, and `--collect-all tkinterdnd2` unnecessarily bundled other operating systems and architectures.
+
+### 2026-07-16: Leave project licensing and code signing to the owner
+
+Status: superseded
+
+Decision: Record the missing project `LICENSE` and unsigned Authenticode state as release gates, but do not choose a license or signing identity without explicit user direction.
+
+Reason: Both choices carry legal/identity consequences outside a technical release-preparation change.
+
+Superseded by: The user accepted an unsigned v1.1.0 build on 2026-07-17. Project licensing remains the only unresolved owner-level release gate.
+
 ### 2026-06-02: Use phased local git checkpoints
 
 Status: active

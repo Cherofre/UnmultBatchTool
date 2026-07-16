@@ -1,12 +1,20 @@
 ## Current Snapshot
 
-Last Updated: 2026-06-04
+Last Updated: 2026-07-17
 
 Project: UnmultBatchTool
-Phase: dark workbench resizable layout polish
+Phase: v1.1.0 release readiness and packaging
 
 Current state:
 - Working branch for this round: `codex/dark-workbench-ui`.
+- Completed a repository-wide release-readiness review; findings and residual risks are recorded in `docs/reviews/2026-07-16-release-readiness.md`.
+- Set the next feature release to `1.1.0` because public `v1.0.0` already exists and does not contain the dark workbench/pure-color feature line.
+- Fixed two Tk thread-safety defects: batch settings are snapshotted on the main thread, and update-check results now return through the worker queue instead of calling Tk from a background thread.
+- Pinned runtime Pillow to security-fixed `12.3.0`; OSV returned eight advisories for the previously installed `12.2.0` and none for `12.3.0` on 2026-07-16.
+- Added `requirements-build.txt` and `scripts/build_release.ps1` for an isolated Windows x64 release build with tests, logo/resource inclusion, Windows version metadata, platform-specific tkdnd collection, third-party license collection, CLI/GUI smoke checks, ZIP creation, and SHA-256 generation.
+- Added `docs/releases/v1.1.0.md`, `RELEASE_CHECKLIST.md`, and updated README/version documentation for remote Release preparation.
+- Generated a local `v1.1.0` release candidate under ignored `dist/release/`; no push, tag, merge, or GitHub Release mutation was performed.
+- The user explicitly accepted publishing `v1.1.0` without Authenticode signing; code signing is no longer a release gate, while the unsigned/SmartScreen risk remains disclosed.
 - Reconstructed editable Python source from the original PyInstaller executable.
 - Added source launcher, dependency file, README updates, and focused unittest coverage.
 - Added first interaction fixes: optional drag-and-drop via `tkinterdnd2`, debounced preview updates, preview downsampling, and a more usable export panel placement.
@@ -60,6 +68,10 @@ Current state:
 - Improved pure-color removal for dark/semi-transparent key-colored halos: when a pixel is still fully opaque by distance but is strongly dominated by the selected key channel, `色边净化` now suppresses that spill alpha and neutralizes the key channel without requiring high `收边`.
 
 Verification evidence:
+- Release-readiness code verification: isolated Python 3.12.10 environment with Pillow 12.3.0 ran 91 unit tests in 80.633s with all passing; `py_compile` and `pip check` passed.
+- Dependency security verification: OSV returned no advisories for Pillow 12.3.0; PyInstaller 6.20.0 and tkinterdnd2 0.4.4.1 also returned no advisories in the initial exact-version query.
+- Packaging verification: final clean-tree `scripts/build_release.ps1 -GuiSmoke` completed, including all 91 tests, PyInstaller build, app logo/version resource inclusion, platform-only `tkinterdnd2/tkdnd/win-x64`, packaged CLI processing, packaged GUI startup, third-party license collection, ZIP creation, and SHA-256 generation.
+- Candidate artifact verification: Windows version properties report product/file version `1.1.0`; Authenticode status is `NotSigned`; generated checksum file matched the versioned exe and ZIP under ignored `dist/release/`.
 - Transparent tool plan checkpoint: `python -m unittest tests.test_unmult_tool` ran 30 tests and passed before feature work; branch `codex/transparent-tool-updates` was created from clean `master`.
 - Context actions checkpoint: `python -m unittest tests.test_unmult_tool` ran 34 tests and passed; `python -m py_compile unmult_tool.py` passed.
 - Rename checkpoint: `python -m unittest tests.test_unmult_tool` ran 35 tests and passed; `python -m py_compile unmult_tool.py` passed.
@@ -119,16 +131,17 @@ Verification evidence:
 
 Dirty state:
 - Work is now on branch `codex/dark-workbench-ui`.
-- Branch contains local feature commits after `codex/transparent-tool-updates`, including dark visual fidelity commit `42606a6`, rounded UI commit `bafb76a`, import-panel cleanup commit `d829e5d`, floating toast/sticky settings commit `0abac52`, settings action hierarchy commit `65113bc`, airier resizable layout commit `55fe563`, sidebar split blending commit `b59b997`, main gutter/preview corner blending commit `66c1a7c`, Impeccable context commit `4ec04ad`, Impeccable UI polish commits `f3ef8ad`, `f79fab4`, `62f67fa`, and disclosure/copy polish commit `d907f65`; it has not been pushed.
-- After the numeric-entry/zoom preservation checkpoint is committed, the tracked working tree should be clean.
+- Branch contains 45 existing feature commits beyond `origin/master` plus one local release-preparation checkpoint; it has not been pushed.
+- The tracked working tree is clean after the local release-preparation checkpoint; generated artifacts remain ignored under `dist/` and `build/`.
 - Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
 
 Known risks:
 - DDS support is intentionally deferred and is not in the current supported input list.
-- The `v1.0.0` release executable has not been rebuilt for this branch, so it does not include the new name, context menus, pure-color mode, or logo.
-- The `v1.0.0` release executable also does not include the latest pure-color edge cleanup sliders or numeric-entry confirmation fixes.
-- The `v1.0.0` release executable also does not include the solid-color layout fix.
-- The `v1.0.0` release executable also does not include the dark workbench UI, per-file settings, workbench actions, or mixed-mode batch export.
+- Public `v1.0.0` remains the only remote release until the user authorizes merging, pushing, tagging, and creating `v1.1.0`.
+- The repository has no project `LICENSE`; the owner must choose or confirm the source/binary licensing policy before public release.
+- The user accepted the unsigned Windows executable for `v1.1.0`; SmartScreen or antivirus reputation warnings remain possible and must stay disclosed.
+- Export writes directly to the destination PNG; force-closing the application mid-write can leave an incomplete file. Atomic temp-file replacement and cancellation remain future hardening work.
+- No CI release workflow exists; the current release gate depends on the local Windows build script plus a separate clean-machine manual smoke.
 - Pure-color removal is basic color-keying: it can remove subject areas close to the key color and does not do advanced despill or semantic matting. Strong `收边` can also eat thin details.
 - The latest spill suppression is intentionally limited to strongly key-dominant colors and does not make pure-color mode a full chroma-key/matting solution; real green/blue details can still be affected if they match the background hue.
 - Preview processing can still be heavy for large images because image processing preview computation runs in the Tk main thread.

@@ -19,7 +19,7 @@ from urllib.parse import unquote, urlparse
 from PIL import Image, ImageFilter, ImageTk
 
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 APP_NAME = "透明批处理工具"
 PROJECT_OWNER = "Cherofre"
 PROJECT_REPO = "UnmultBatchTool"
@@ -564,7 +564,7 @@ class UnmultApp:
         self.section_accent_rules: dict[str, object] = {}
         self.rounded_backgrounds: list[object] = []
         self.active_setting_entry = None
-        self.worker_queue: queue.Queue[tuple[str, str]] = queue.Queue()
+        self.worker_queue: queue.Queue[tuple[str, object]] = queue.Queue()
 
         self.black_point = tk.IntVar(value=0)
         self.white_point = tk.IntVar(value=255)
@@ -3064,8 +3064,12 @@ class UnmultApp:
         self.status.set("正在检查更新...")
 
         def worker() -> None:
-            title, message = check_update_status()
-            self.root.after(0, lambda: self._show_update_result(title, message))
+            try:
+                title, message = check_update_status()
+            except Exception as exc:
+                title = "检查更新失败"
+                message = f"当前版本：{APP_VERSION}\n更新检查异常：{exc}"
+            self.worker_queue.put(("update_result", (title, message)))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -3502,6 +3506,10 @@ class UnmultApp:
         suffix = self.suffix.get() or "_unmult"
         overwrite = self.overwrite.get()
         files = list(self.files)
+        self._commit_active_setting_entry()
+        batch_settings = {
+            image_path: self.settings_for_file(image_path) for image_path in files
+        }
         self.is_processing = True
         self.status.set(f"正在处理 0 / {len(files)} ...")
 
@@ -3512,7 +3520,7 @@ class UnmultApp:
                 reserved_paths: set[str] = set()
                 for index, image_path in enumerate(files, 1):
                     try:
-                        settings = self.settings_for_file(image_path)
+                        settings = batch_settings[image_path]
                         output = process_images(
                             [image_path],
                             output_dir,
@@ -3544,7 +3552,13 @@ class UnmultApp:
     def _poll_worker_queue(self) -> None:
         try:
             while True:
-                kind, message = self.worker_queue.get_nowait()
+                kind, payload = self.worker_queue.get_nowait()
+                if kind == "update_result":
+                    title, message = payload
+                    self._show_update_result(str(title), str(message))
+                    continue
+
+                message = str(payload)
                 self.status.set(message)
                 if kind == "done":
                     self.is_processing = False
