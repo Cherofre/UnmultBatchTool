@@ -178,6 +178,12 @@ if (-not (Test-Path -LiteralPath $releaseNotesPath)) {
 Copy-Item -LiteralPath (Join-Path $RepoRoot "README.md") -Destination (Join-Path $ReleaseRoot "README.md") -Force
 Copy-Item -LiteralPath $releaseNotesPath -Destination (Join-Path $ReleaseRoot "RELEASE_NOTES.md") -Force
 
+$projectLicensePath = Join-Path $RepoRoot "LICENSE"
+if (-not (Test-Path -LiteralPath $projectLicensePath)) {
+    throw "缺少项目许可证文件：LICENSE"
+}
+Copy-Item -LiteralPath $projectLicensePath -Destination (Join-Path $ReleaseRoot "LICENSE") -Force
+
 $licenseRoot = Join-Path $ReleaseRoot "licenses"
 $licenseScriptPath = Join-Path $WorkRoot "collect_licenses.py"
 $licenseScript = @'
@@ -300,4 +306,4 @@ Write-Host "  zip:      $ZipPath"
 Write-Host "  checksums:$ParentChecksumsPath"
 Write-Host "  sha256:   $assetHash"
 Write-Host ""
-Write-Host "未签名发布方案已确认。上传前仍需：确认项目许可证，并在获得远端操作授权后合并分支、创建 $Tag、上传 exe、zip、SHA256SUMS-$Tag.txt。" -ForegroundColor Yellow
+Write-Host "未签名发布方案已确认，项目许可证已确认为 MIT（已随包附带 LICENSE）。上传前仍需：在获得远端操作授权后合并分支、创建 $Tag、上传 exe、zip、SHA256SUMS-$Tag.txt。" -ForegroundColor Yellow

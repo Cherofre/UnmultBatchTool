@@ -1,7 +1,7 @@
 ## Now
 
 1. Review the release-readiness findings in `docs/reviews/2026-07-16-release-readiness.md` and the public-facing notes in `docs/releases/v1.1.0.md`.
-2. Decide the remaining owner-level release gate: project `LICENSE` policy. The user has accepted the unsigned Windows executable for `v1.1.0`.
+2. ~~Decide the remaining owner-level release gate: project `LICENSE` policy.~~ Done: the owner chose MIT on 2026-08-14; `LICENSE` is committed and packaged by the release script. The user has accepted the unsigned Windows executable for `v1.1.0`.
 3. On a clean Windows x64 machine, manually smoke the candidate ZIP: launch, observe any SmartScreen warning, import PNG, black-background export, pure-color export, mixed saved settings, About/update check, and drag-and-drop.
 4. Only after explicit user authorization, follow `RELEASE_CHECKLIST.md` to merge/push the branch, create/push `v1.1.0`, and upload the versioned exe/ZIP/checksum assets.
 5. Keep DDS deferred. Treat atomic output replacement/cancellation and further preview-thread performance work as separate hardening tasks, not blockers hidden inside this release.
@@ -65,7 +65,7 @@ Verify next:
 Do not claim:
 - `v1.1.0` is public or installed remotely; no merge, push, tag, or GitHub Release was performed in this preparation task.
 - The executable is signed; current Authenticode status is `NotSigned`.
-- The repository has an owner-approved license; no project `LICENSE` exists yet.
+- ~~The repository has an owner-approved license; no project `LICENSE` exists yet.~~ Confirmed: owner chose MIT on 2026-08-14 and `LICENSE` is committed.
 - Pure-color mode is advanced matting; it is basic key-color removal with tolerance and softness.
 - Pure-color edge cleanup is lossless; aggressive `收边`/裁切 can shrink thin semi-transparent details.
 - UI/logo are accepted by the user until they visually review them.

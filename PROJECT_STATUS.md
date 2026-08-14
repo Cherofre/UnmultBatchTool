@@ -1,6 +1,6 @@
 ## Current Snapshot
 
-Last Updated: 2026-07-17
+Last Updated: 2026-08-14
 
 Project: UnmultBatchTool
 Phase: v1.1.0 release readiness and packaging
@@ -15,6 +15,7 @@ Current state:
 - Added `docs/releases/v1.1.0.md`, `RELEASE_CHECKLIST.md`, and updated README/version documentation for remote Release preparation.
 - Generated a local `v1.1.0` release candidate under ignored `dist/release/`; no push, tag, merge, or GitHub Release mutation was performed.
 - The user explicitly accepted publishing `v1.1.0` without Authenticode signing; code signing is no longer a release gate, while the unsigned/SmartScreen risk remains disclosed.
+- The project owner chose the MIT License on 2026-08-14: `LICENSE` was added to the repository, the README documents it, and `scripts/build_release.ps1` now ships `LICENSE` inside the release package.
 - Reconstructed editable Python source from the original PyInstaller executable.
 - Added source launcher, dependency file, README updates, and focused unittest coverage.
 - Added first interaction fixes: optional drag-and-drop via `tkinterdnd2`, debounced preview updates, preview downsampling, and a more usable export panel placement.
@@ -138,7 +139,7 @@ Dirty state:
 Known risks:
 - DDS support is intentionally deferred and is not in the current supported input list.
 - Public `v1.0.0` remains the only remote release until the user authorizes merging, pushing, tagging, and creating `v1.1.0`.
-- The repository has no project `LICENSE`; the owner must choose or confirm the source/binary licensing policy before public release.
+- The repository now uses the MIT License chosen by the owner (added 2026-08-14); `LICENSE` ships inside release packages.
 - The user accepted the unsigned Windows executable for `v1.1.0`; SmartScreen or antivirus reputation warnings remain possible and must stay disclosed.
 - Export writes directly to the destination PNG; force-closing the application mid-write can leave an incomplete file. Atomic temp-file replacement and cancellation remain future hardening work.
 - No CI release workflow exists; the current release gate depends on the local Windows build script plus a separate clean-machine manual smoke.

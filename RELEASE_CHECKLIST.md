@@ -13,7 +13,7 @@
 
 3. 检查 `dist\release\v1.1.0\` 下的 `BUILD-INFO.txt`、`RELEASE_NOTES.md`、`licenses\` 和 `SHA256SUMS.txt`。
 4. 在一台干净的 Windows x64 机器上运行 ZIP 内的 exe，至少验证：启动、导入一张 PNG、黑底导出、纯色导出、打开“关于/检查更新”。
-5. 在发布前确认项目自己的许可证策略；当前仓库没有 `LICENSE` 文件，不能替用户选择开源或专有授权。
+5. ~~在发布前确认项目自己的许可证策略~~ 已完成（2026-08-14）：项目所有者选择 MIT License，仓库根目录已添加 `LICENSE`，发布脚本会把 `LICENSE` 一并放进 ZIP 包。
 6. 已确认：项目所有者接受 `v1.1.0` 使用未签名 exe。保留发布说明中的 SmartScreen 风险提示，并确认构建信息标记为 `Authenticode: NotSigned`。
 
 ## 合并与远端操作（需用户明确授权）
