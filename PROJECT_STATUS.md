@@ -6,16 +6,17 @@ Project: UnmultBatchTool
 Phase: v1.1.0 release readiness and packaging
 
 Current state:
-- Working branch for this round: `codex/dark-workbench-ui`.
+- Working branch for this round: `codex/dark-workbench-ui` (merged into `master` on 2026-08-14).
 - Completed a repository-wide release-readiness review; findings and residual risks are recorded in `docs/reviews/2026-07-16-release-readiness.md`.
 - Set the next feature release to `1.1.0` because public `v1.0.0` already exists and does not contain the dark workbench/pure-color feature line.
 - Fixed two Tk thread-safety defects: batch settings are snapshotted on the main thread, and update-check results now return through the worker queue instead of calling Tk from a background thread.
 - Pinned runtime Pillow to security-fixed `12.3.0`; OSV returned eight advisories for the previously installed `12.2.0` and none for `12.3.0` on 2026-07-16.
 - Added `requirements-build.txt` and `scripts/build_release.ps1` for an isolated Windows x64 release build with tests, logo/resource inclusion, Windows version metadata, platform-specific tkdnd collection, third-party license collection, CLI/GUI smoke checks, ZIP creation, and SHA-256 generation.
 - Added `docs/releases/v1.1.0.md`, `RELEASE_CHECKLIST.md`, and updated README/version documentation for remote Release preparation.
-- Generated a local `v1.1.0` release candidate under ignored `dist/release/`; no push, tag, merge, or GitHub Release mutation was performed.
+- Generated a local `v1.1.0` release candidate under ignored `dist/release/`; on 2026-08-14 this candidate was rebuilt on a clean tree and uploaded as the public GitHub Release (see release state below).
 - The user explicitly accepted publishing `v1.1.0` without Authenticode signing; code signing is no longer a release gate, while the unsigned/SmartScreen risk remains disclosed.
 - The project owner chose the MIT License on 2026-08-14: `LICENSE` was added to the repository, the README documents it, and `scripts/build_release.ps1` now ships `LICENSE` inside the release package.
+- Completed the remote `v1.1.0` release on 2026-08-14 with user authorization: merged `codex/dark-workbench-ui` into `master` (merge commit `bef209a`), pushed `master` and tag `v1.1.0`, and created the public GitHub Release with the versioned exe/ZIP/checksum assets. The clean-tree rebuild at `6e2aaea` passed all 91 tests and packaged `LICENSE` inside the ZIP.
 - Reconstructed editable Python source from the original PyInstaller executable.
 - Added source launcher, dependency file, README updates, and focused unittest coverage.
 - Added first interaction fixes: optional drag-and-drop via `tkinterdnd2`, debounced preview updates, preview downsampling, and a more usable export panel placement.
@@ -130,15 +131,15 @@ Verification evidence:
 - Numeric-entry and zoom preservation fix: focused red tests first failed with black point committing from an entry-shell click and preview zoom resetting from `2.25`/`1.8` to `1.0`; after implementation the 3 focused tests passed, `python -m unittest tests.test_unmult_tool` ran 86 tests and passed, `python -m py_compile unmult_tool.py` passed, `git diff --check` passed except CRLF warnings, and GUI smoke confirmed title `透明批处理工具`, drag/drop token availability, 8 sliders, and initialized zoom text.
 - File-list selection and dark key-halo fix: red tests first failed with `file_list.exportselection == 1`, active-row fallback returning `first.png`, and a dark green halo pixel keeping alpha `255`; after implementation focused tests passed, `python -m unittest tests.test_unmult_tool` ran 89 tests and passed, `python -m py_compile unmult_tool.py` passed, `git diff --check` passed except CRLF warnings, and GUI smoke confirmed title `透明批处理工具`, `exportselection=0`, selected file `second.png`, and 8 sliders.
 
-Dirty state:
-- Work is now on branch `codex/dark-workbench-ui`.
-- Branch contains 45 existing feature commits beyond `origin/master` plus one local release-preparation checkpoint; it has not been pushed.
-- The tracked working tree is clean after the local release-preparation checkpoint; generated artifacts remain ignored under `dist/` and `build/`.
-- Release tag `v1.0.0` remains on the previously published 1.0.0 release line and does not include this new feature work.
+Release state:
+- `codex/dark-workbench-ui` was merged into `master` on 2026-08-14 with merge commit `bef209a`; `master` and tag `v1.1.0` were pushed to origin.
+- GitHub Release `v1.1.0` is public at https://github.com/Cherofre/UnmultBatchTool/releases/tag/v1.1.0 with the versioned exe, ZIP, and SHA-256 checksum assets.
+- The tracked working tree is clean; generated artifacts remain ignored under `dist/` and `build/`.
+- Release tag `v1.0.0` remains on the previously published 1.0.0 release line.
 
 Known risks:
 - DDS support is intentionally deferred and is not in the current supported input list.
-- Public `v1.0.0` remains the only remote release until the user authorizes merging, pushing, tagging, and creating `v1.1.0`.
+- The published `v1.1.0` package has not yet been manually smoked on a separate clean Windows x64 machine; the owner plans to perform that check (SmartScreen behavior included) before wider distribution.
 - The repository now uses the MIT License chosen by the owner (added 2026-08-14); `LICENSE` ships inside release packages.
 - The user accepted the unsigned Windows executable for `v1.1.0`; SmartScreen or antivirus reputation warnings remain possible and must stay disclosed.
 - Export writes directly to the destination PNG; force-closing the application mid-write can leave an incomplete file. Atomic temp-file replacement and cancellation remain future hardening work.

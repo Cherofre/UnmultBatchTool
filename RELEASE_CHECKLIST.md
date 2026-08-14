@@ -1,5 +1,8 @@
 # v1.1.0 远端 Release 清单
 
+> ✅ 已完成（2026-08-14）：按本清单完成合并（`bef209a`）、push、tag `v1.1.0` 和 GitHub Release 上传（exe/ZIP/SHA256SUMS，MIT `LICENSE` 已随包附带）。发布 URL：https://github.com/Cherofre/UnmultBatchTool/releases/tag/v1.1.0
+> 剩余唯一人工项：在干净 Windows x64 机器上冒烟已发布 ZIP（第 4 步，含 SmartScreen 观察）。
+
 这份清单只准备发布，不会自动 push、打 tag 或创建 GitHub Release。
 
 ## 本地候选包

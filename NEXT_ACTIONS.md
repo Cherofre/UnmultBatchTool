@@ -1,10 +1,11 @@
 ## Now
 
-1. Review the release-readiness findings in `docs/reviews/2026-07-16-release-readiness.md` and the public-facing notes in `docs/releases/v1.1.0.md`.
+1. ~~Review the release-readiness findings in `docs/reviews/2026-07-16-release-readiness.md` and the public-facing notes in `docs/releases/v1.1.0.md`.~~ Done.
 2. ~~Decide the remaining owner-level release gate: project `LICENSE` policy.~~ Done: the owner chose MIT on 2026-08-14; `LICENSE` is committed and packaged by the release script. The user has accepted the unsigned Windows executable for `v1.1.0`.
-3. On a clean Windows x64 machine, manually smoke the candidate ZIP: launch, observe any SmartScreen warning, import PNG, black-background export, pure-color export, mixed saved settings, About/update check, and drag-and-drop.
-4. Only after explicit user authorization, follow `RELEASE_CHECKLIST.md` to merge/push the branch, create/push `v1.1.0`, and upload the versioned exe/ZIP/checksum assets.
-5. Keep DDS deferred. Treat atomic output replacement/cancellation and further preview-thread performance work as separate hardening tasks, not blockers hidden inside this release.
+3. ~~Rebuild the clean candidate package.~~ Done: `scripts/build_release.ps1 -GuiSmoke` on a clean tree at `6e2aaea` passed all 91 tests and packaged the exe/ZIP/checksums with `LICENSE` inside the ZIP (exe SHA-256 `bc8b24db8918ba6414c4724a428c0d9b6ce8d3714d99b870688233af721cc951`).
+4. ~~After explicit user authorization, merge/push, tag, and upload.~~ Done on 2026-08-14: merge commit `bef209a` on `master`, tag `v1.1.0`, and public GitHub Release https://github.com/Cherofre/UnmultBatchTool/releases/tag/v1.1.0 with the versioned exe/ZIP/checksum assets. Update check now reports `已是最新版本` against `v1.1.0`.
+5. Remaining owner step: on a clean Windows x64 machine, manually smoke the published ZIP: launch, observe any SmartScreen warning, import PNG, black-background export, pure-color export, mixed saved settings, About/update check, and drag-and-drop.
+6. Keep DDS deferred. Treat atomic output replacement/cancellation and further preview-thread performance work as separate hardening tasks, not blockers hidden inside this release.
 
 ## Handoff Notes
 
@@ -63,7 +64,7 @@ Verify next:
 - For mixed-mode batch, manually save one black-background file and one pure-color file, then run `导出全部` and verify each uses its saved mode.
 
 Do not claim:
-- `v1.1.0` is public or installed remotely; no merge, push, tag, or GitHub Release was performed in this preparation task.
+- `v1.1.0` was released without verification of the remote state: as of 2026-08-14 it IS public (merge `bef209a`, tag `v1.1.0`, GitHub Release with exe/ZIP/checksums).
 - The executable is signed; current Authenticode status is `NotSigned`.
 - ~~The repository has an owner-approved license; no project `LICENSE` exists yet.~~ Confirmed: owner chose MIT on 2026-08-14 and `LICENSE` is committed.
 - Pure-color mode is advanced matting; it is basic key-color removal with tolerance and softness.
